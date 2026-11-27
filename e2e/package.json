@@ -1,0 +1,17 @@
+{
+  "name": "grid-prevention-e2e",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "watch-changes": "node --watch-path='../src' scripts/update-jar.ts"
+  },
+  "devDependencies": {
+    "testcontainers": "12.2.2",
+    "typescript": "7.0.2",
+    "vitest": "5.1.1"
+  },
+  "dependencies": {
+    "mineflayer": "4.39.0"
+  }
+}
