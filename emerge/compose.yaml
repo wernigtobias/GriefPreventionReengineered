@@ -1,0 +1,9 @@
+services:
+  emerge:
+    image: achtelik/emerge:2.0.0
+    container_name: emerge
+    volumes:
+      - ../:/tmp/emerge/source
+      - ./export:/tmp/emerge/export
+      - ./config.yml:/tmp/emerge/config.yml:ro
+    command: /tmp/emerge/config.yml
