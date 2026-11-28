@@ -1,4 +1,5 @@
 */**
 !config.yml
-!export/.keep
+!export-original/**
+!export-reengineered/.keep
 !compose.yaml

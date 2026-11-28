@@ -4,6 +4,6 @@ services:
     container_name: emerge
     volumes:
       - ../:/tmp/emerge/source
-      - ./export:/tmp/emerge/export
-      - ./config.yml:/tmp/emerge/config.yml:ro
+      - ./export-reengineered:/tmp/emerge/export
+      - ./config.yml:/tmp/emerge/config.yml
     command: /tmp/emerge/config.yml
