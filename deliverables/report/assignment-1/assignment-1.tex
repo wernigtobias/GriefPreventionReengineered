@@ -1,0 +1,295 @@
+% !TeX program = lualatex
+\documentclass[]{assignment-1}
+
+\newcommand{\GriefPrevention}{\textsc{GriefPrevention}\xspace}
+\newcommand{\License}{GNU~General Public License~v3.0\xspace}
+\newcommand{\OldNamespace}{\texttt{com\-.me\-.ryanhamshire\-.GriefPrevention}\xspace}
+\newcommand{\NewNamespace}{\texttt{com\-.griefprevention}\xspace}
+\newcommand{\inCode}{inCode\xspace}
+
+\title{Reverse Engineering and Problem Detection of \\GriefPrevention}
+\subtitle{Current Topics in Software Engineering:\\Software Evolution/Reengineering(623.824, 26W)}
+\author{
+    \begin{tabular}{cc}
+        \authorinfo{Andreas Wölbl}{andwoelbl@edu.aau.at} &
+        \authorinfo{Bernhard Suppanz}{besuppanz@edu.aau.at} \\[2em]
+        \authorinfo{Dmytro Ivashchenko}{dmivashchenk@edu.aau.at} &
+        \authorinfo{Tobias Wernig}{towernig@edu.aau.at}
+        \\[2em]
+    \end{tabular}
+}
+\publishers{University of Klagenfurt, Klagenfurt am Wörthersee, Austria}
+
+\begin{document}
+
+\maketitle
+\tableofcontents
+
+\chapter{Initial Understanding}
+
+To get a first impression on the project, we answer questions presented in the following sections. Most of the patterns used in this report are described by \cite{Deme08a}.
+
+\section{Main Features of \GriefPrevention}
+
+\GriefPrevention is \enquote{the self-service anti-griefing plugin for Minecraft servers}\footnote{\label{fn:github}\url{https://github.com/GriefPrevention/GriefPrevention}}. \emph{Griefing} is a bad-faith behavior in multiplayer video games to annoy or disrupt other players from playing the game\footnote{\url{https://minecraft.wiki/w/Tutorial:Griefing_prevention}}. \GriefPrevention addresses the following types of \emph{griefing}, as explained in the documentation\footnote{\label{fn:features}\url{https://docs.griefprevention.com/features/}}:
+
+\begin{itemize}
+ \item \emph{Land privatization} allows the player to mark the land as their own; other players cannot destroy it, use mechanisms, or steal items from chests.
+ \item \emph{Spam prevention} prohibits repeated and similar messages, ASCII art, advertisements with IP addresses, gibberish spam, and commands spam.
+ \item \emph{Loot protection} prevents other players from collecting the loot dropped on other player's death.
+ \item \emph{PvP\footnote{A type of a multiplayer conflict between players.} protection} disables setting fire or lava near other players and teleportation to escape combat.
+\end{itemize}
+
+The authors claim that the plugin works on the server side without maintenance required. The advantages of the plugin include no required configuration steps; no additional externally managed database is needed.
+
+\GriefPrevention is released under \License. The license allows to modify and publish the code changes for the second assignment.
+
+\section{Applying the \enquote{Read all the Code in One Hour} Pattern}
+
+\subsection{First Impressions on the Design and Implementation}\label{sec:first-impressions-on-the-design-and-implementation}
+
+To analyze the codebase, we cloned the source code from the GitHub repository\footref{fn:github}. To understand the size of the project, we used lines of code (LoC) as the basic metric to measure the feasibility of understanding the high-level architecture of the project, its shortcomings, and subsequent reengineering.
+
+We used \verb|cloc|, a CLI utility, to output the LoC metric. The project contains \verb|src| folder. There are no other folders. We used the following command to analyze the LoC.
+
+\begin{lstlisting}
+> cloc src/main
+Language  Files  Blank  Comment  Code
+Java      82     2701   3804     13033
+YAML      1      0      0        297
+Text      1      18     0        19
+SUM       84     2719   3804     13349
+\end{lstlisting}
+
+The project uses Java as the only programming language. One YAML file and one plain text file are the configuration files. There are 82~Java files that amount to 13033~LoC across 105~classes, which is later observed by \inCode. Some of the code contains comments (3804~lines).
+
+The documentation is concise, uses no compex grammar structures, and up-to-date. It successfully captures the state of the project and helps to understand the source code. The documentation includes Javadoc and inline comments. 35\% of classes contain no documentation. Nonetheless, the initial analysis of the project was possible.
+
+The project contains tests. Unfortunately, there are only 9 test files. Notably, one test file \verb|Tests.java| does not follow the test class naming conventions and contains test cases for two different classes. Other test files follow the FIRST principles coined by \cite{martin2009clean}; however, the tests use mocks to replace the server requests. Even though it makes the tests hermetic, the fidelity gets reduced, as explained by \cite{Wright2020}.
+
+We used a test report platform, JaCoCo, to get detailed insights about the project coverage. The report is presented in \autoref{fig:jacoco}. The overall coverage is 8\% by conditions and 6\% by code branches. To compare different tools, we used IntelliJ IDEA\footref{fn:github} to load the JaCoCo report file \verb|jacoco.exec| into the IDE. The results obtained show that 15\% of classes have at least one test case with the overall line coverage of 7\%.
+
+\begin{figure}
+\centering
+\includegraphics[width=15cm]{figures/JaCoCo}
+\caption{JaCoCo test coverage report}
+\label{fig:jacoco}
+\end{figure}
+
+\begin{figure}
+\centering
+\includegraphics[width=8cm]{"figures/IntelliJ coverage"}
+\caption{IntelliJ code coverage report}
+\label{fig:intellij-coverage}
+\end{figure}
+
+To get a quick overview on the package structure, we used \verb*|tree| to output all packages. The \verb*|-d| flag outputs only directories.
+
+\begin{lstlisting}
+> tree -d
+.
+|-- com
+|   `-- griefprevention
+|       |-- commands
+|       |-- events
+// ...
+
+18 directories
+\end{lstlisting}
+
+Notably, the project uses two package namespaces. The reason is that the original maintainer used the \OldNamespace namespace, while the new maintainers created a fork and placed the new code in \NewNamespace. Two namespaces coexist for backward compatibility purposes but should introduce no complexities during the reengineering. Overall, the architecture is clear.
+
+\subsection{Inheritance Structure}
+
+We used the capabilities of \inCode\footnote{\url{https://intooitus.com/products/incode/}} to assess the inheritance map, which is shown in \autoref{fig:inheritance}. There are 8~inheritance trees: 7~trees have depth of 1~children; 1~tree has depth of 3~children. The tree with 7~implementations has the children of the \verb*|ClaimEvent| abstract class. It is common for applications to have distinct event classes. There are 3 interfaces, which is appropriate for the size of the project of 82~classes.
+
+However, the preliminary analysis showed that there are 16 classes with design flaws.
+
+\begin{figure}
+\centering
+\includegraphics[width=0.7\linewidth]{figures/inheritance}
+\caption{Class inheritance map}
+\label{fig:inheritance}
+\end{figure}
+
+\section{Key Source Code Entities}\label{sec:key-source-code-entities}
+
+The project contained 82~classes. It was easier to read the source code manually. We found the following key entities in the project:
+
+\begin{itemize}
+	\item \emph{GriefPrevention} is the plugin entrypoint that extends the \emph{JavaPlugin} Bukkit API abstract class\footnote{\url{https://dev.bukkit.org/}}.
+
+	\item \emph{PlayerData} contains the set of \emph{claims} the player has.
+
+	\item \emph{Claim} is a holder class for land claims, which includes the player ID, the lower and upper boundaries by $(x; y; z)$ coordinates, and claim permission type.
+	
+	\item \emph{ClaimPermission} is a enumeration of permission types for \emph{claims}, such as to allow chest management or build on the claimed land.
+	
+	\item \emph{DataStore} is an abstract DAO class to store \GriefPrevention data. Its implementation is \emph{FlatFileDataStore}, which uses the filesystem to persist data.
+\end{itemize}
+
+\subsection{Exceptional Packages, Classes, and Methods}
+
+We used \inCode to find the exceptional packages, classes, and methods in the project. The results are shown in \autoref{fig:package} for the package structure and \autoref{fig:exceptional-entities} for exceptional entities and methods.
+
+\begin{figure}
+\centering
+\includegraphics[width=0.7\linewidth]{figures/package}
+\caption{Package structure}
+\label{fig:package}
+\end{figure}
+
+The package structure has two namespaces, as we explained in \autoref{sec:first-impressions-on-the-design-and-implementation}. The authors use the package-by-layer approach, which is appropriate in a small project. However, the old \OldNamespace namespace has most of the classes in its root, as we show in the upper-left rectange in \autoref{fig:package}). The new \NewNamespace namespace improved on the structure. It is necessary to refactor the package structure in the context of the course, although it will break the backwards compatibility of old clients. The suggested changes include the unification of the namespaces and the consistent usage of the appropriate package layering across the project.
+
+\begin{figure}
+\centering
+\includegraphics[width=0.7\linewidth]{figures/exceptional-entities}
+\caption{Project overview from \inCode}
+\label{fig:exceptional-entities}
+\end{figure}
+
+We identified 9 exceptional classes with \inCode of three types: \emph{Data Classes}, \emph{God Classes}, and \emph{Tradition Breakers}. We used \verb*|DesignateJava| CLI\footnote{\url{https://github.com/tushartushar/DesigniteJava}} to assess additional metrics. We extracted the screenshots of the analysis in \autoref{sec:class-analysis-results} for conciseness. We show the~notable examples by the descending order in \autoref{tab:notable-exceptional-entities}. The findings relate to the classes from the old namespace; therefore, new maintainers introduced only 4 Java files with design flaws in the new namespace. The exceptional entities found are the key critical classes of the project, as explained in \autoref{sec:key-source-code-entities}. Thus, reengineering is needed to improve the code testability, maintainability, and extensibility. \inCode also reported code smells of type \emph{Tradition Breaker}, which we exclude from this report, because they are false positives.
+
+\begin{table}[h]
+    \centering
+    \caption{Exceptional entities}
+    \label{tab:notable-exceptional-entities}
+    \begin{threeparttable}
+		\begin{tabular}{|l|l|r|r|r|r|r|r|}
+		    \hline
+		    Class Name & Code Smell Type & LoC\tnote{*} & NoF\tnote{$\dagger$} & NoPF\tnote{$\ddagger$} & NoM\tnote{$\S$} & NoPM\tnote{$\P$} & WMC\tnote{$\|$} \\
+		    \hline
+		    \verb|GriefPrevention| & God Class  & 1656 & 118 & 105 & 41 & 25 & 309 \\
+		    \verb|DataStore|       & God Class  & 750  & 22  & 4   & 57 & 27 & 169 \\
+		    \verb|PlayerData|      & Data Class & 187  & 32  & 17  & 13 & 12 & 39  \\
+		    \hline
+		\end{tabular}
+        \begin{tablenotes}
+            \footnotesize
+            \item[*] LoC: Lines of Code.
+            \item[$\dagger$] NoF: Number of Fields.
+            \item[$\ddagger$] NoPF: Number of Public Fields.
+            \item[$\S$] NoM: Number of Methods.
+            \item[$\P$] NoPM: Number of Public Methods.
+            \item[$\|$] WMC: Weighted Methods per Class, which is the sum of the cyclomatic complexity of all methods in a class.
+        \end{tablenotes}
+    \end{threeparttable}
+\end{table}
+
+We identified 20 exceptional methods with \inCode of two types: \emph{Data Clump}, and \emph{Feature Envy}.
+
+The \emph{Data Clump} code smell describes the high amount of method parameter list. One example is \verb*|BoundingBox#verify| method, where it is possible to substitute raw integers with \verb*|IntVector| class found in the project:
+
+\begin{lstlisting}
+private void verify(int x1, int y1, int z1, int x2, int y2, int z2)
+\end{lstlisting}
+
+Another example found in class \verb*|DataStore| is similar, where we need to use \verb*|IntVector| and introduce the Parameter Object Pattern:
+
+\begin{lstlisting}
+synchronized public CreateClaimResult createClaim(World world, int x1, int x2, int y1, int y2, int z1, int z2, UUID ownerID, Claim parent, Long id, Player creatingPlayer)
+\end{lstlisting}
+
+Methods related to \emph{Feature Envy} excessively use attributes of other classes. In this case, it is viable to apply the Information Expert pattern for reengineering.
+
+\section{Mock Installation}\label{sec:mock-installation}
+
+The project is a Minecraft server plugin. The build system used is Maven. The project uses the classic Maven archetype with \verb*|src| folder. To obtain the JAR, we invoked the Maven \emph{package} lifecycle command, which compiled Java classes, executed tests, and bundled the project in a JAR. The command completed without errors:
+
+\begin{lstlisting}
+mvn package
+\end{lstlisting}
+
+To run the plugin, we needed a Minecraft server. For development purposes, we scaffolded an end-to-end test environment using Testcontainers and Mineflayer\footnote{\url{https://github.com/prismarinejs/mineflayer}}, a JavaScript library to create Minecraft bots.
+
+We wrote smoke tests to verify that the plugin loads and the land claims work. The chat command \verb|/kit claim| issues a plugin-specific item to manage claims with \verb|/claim|. The test verifies that the claimed land by the \emph{owner} remains unchanged after the \emph{intruder}'s digging command. The tests are available at the forked GitHub repository\footnote{\url{https://github.com/wernigtobias/GriefPreventionReengineered/tree/master/e2e}}.
+
+We found out that \GriefPrevention writes the claims into the server's filesystem. An example of the claim is shown below, where the default claim covers 243~blocks.
+
+\begin{lstlisting}
+# Boundaries by (x; y; z)
+Lesser Boundary Corner: world;-1;85;2
+Greater Boundary Corner: world;7;87;10
+# Our tests use v4 UUID nicknames
+Owner: db6a9be5-5186-3058-92c8-fbcb8ce0d5ec
+\end{lstlisting}
+
+We~verified that the plugin required no configuration, as suggested by the documentation\footref{fn:features}.
+
+TODO: use codemaat
+
+- [ ] Which classes changed most frequently?
+- [ ] Which classes changed frequently together (are there indications for architectural decay)?
+
+\chapter{Detailed Model Capture}
+
+\section{Applying the pattern \enquote{Step through the Execution}}
+
+To study the interfactions of features implemented, we analyzed the program execution. We used IntelliJ IDEA to connect to a remote JVM. We exposed two ports in the Minecraft server container: the server connection port, and the JVM debug port. We ran the smoke test, as explained in \autoref{sec:mock-installation}, with line-by-line execution.
+
+\verb*|GriefPrevention| class registers commands on the server startup. The Bukkit plugin API that \GriefPrevention implements invokes the commands on request. The only command in the project is \verb*|ClaimCommand| manages \emph{claims} to prevent land griefing. We show an example of the debugger stack frames in \autoref{fig:debug-frames}, which follows the \emph{claims} save workflow to the filesystem.
+
+\section{Main Features of GriefPrevention}
+
+% TODO:
+TODO: As we see, the exceptional entities are also the main entities of \GriefPrevention.
+
+TODO: Also mention 
+
+ Apply patterns:
+ - [ ] Study the Exceptional Entities.
+ - [ ] Look for the Contracts.
+- [ ] Look for Key Methods.
+- [ ] Look for Template/Hook Methods.
+Find out:
+- [ ] How three main features of the subject system are implemented (mention the main classes, methods and briefly describe how they depend on each other)..
+
+\begin{figure}
+\centering
+\includegraphics[width=0.7\linewidth]{figures/debug-frames}
+\caption{Stack frames on \texttt{/claim} command}
+\label{fig:debug-frames}
+\end{figure}
+
+\chapter{Problem Detection}
+
+- [ ] 2 SRP.
+- [ ] 1 OCP/LSP.
+- [ ] 1 DIP.
+- [ ] 1 ADP.
+- [ ] 1 duplication / DRY.
+- [ ] Others.
+
+% ==============================================
+% Appendix
+% ==============================================
+
+\appendix
+\chapter{Class Analysis Results}\label{sec:class-analysis-results}
+
+\begin{figure}
+\centering
+\includegraphics[width=0.7\linewidth]{figures/grief-prevention}
+\caption{The analysis results of \texttt{GriefPrevention}}
+\label{fig:grief-prevention}
+\end{figure}
+
+\begin{figure}
+\centering
+\includegraphics[width=0.8\linewidth]{figures/player-data}
+\caption{The analysis results of \texttt{PlayerData}}
+\label{fig:player-data}
+\end{figure}
+
+\begin{figure}
+\centering
+\includegraphics[width=0.8\linewidth]{figures/data-store}
+\caption{The analysis results of \texttt{DataHolder}}
+\label{fig:data-store}
+\end{figure}
+
+% DO NOT TOUCH
+\bibliographystyle{acm}
+\bibliography{reengineering-1}
+
+\end{document}
