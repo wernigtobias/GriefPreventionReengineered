@@ -48,7 +48,7 @@ The authors claim that the plugin works on the server side without maintenance r
 
 \subsection{First Impressions on the Design and Implementation}\label{sec:first-impressions-on-the-design-and-implementation}
 
-To analyze the codebase, we cloned the source code from the GitHub repository\footref{fn:github}. To understand the size of the project, we used lines of code (LoC) as the basic metric to measure the feasibility of understanding the high-level architecture of the project, its shortcomings, and subsequent reengineering.
+To analyze the codebase, we cloned the source code from the GitHub repository\footref{fn:github}. To understand the size of the project, we used lines of code (LoC) as the basic metric to measure the feasibility of understanding the high-level architecture of the project, its shortcomings, and possibilities of a subsequent reengineering.
 
 We used \verb|cloc|, a CLI utility, to output the LoC metric. The project contains \verb|src| folder. There are no other folders. We used the following command to analyze the LoC.
 
@@ -65,9 +65,20 @@ The project uses Java as the only programming language. One YAML file and one pl
 
 The documentation is concise, uses no compex grammar structures, and up-to-date. It successfully captures the state of the project and helps to understand the source code. The documentation includes Javadoc and inline comments. 35\% of classes contain no documentation. Nonetheless, the initial analysis of the project was possible.
 
-The project contains tests. Unfortunately, there are only 9 test files. Notably, one test file \verb|Tests.java| does not follow the test class naming conventions and contains test cases for two different classes. Other test files follow the FIRST principles coined by \cite{martin2009clean}; however, the tests use mocks to replace the server requests. Even though it makes the tests hermetic, the fidelity gets reduced, as explained by \cite{Wright2020}.
+We analyzed the project with SonarQube\footnote{\url{https://www.sonarsource.com/products/sonarqube/}}, a codebase-wide static analysis tool. It provided the codebase health metrics, as we show in \autoref{fig:sonar-server}. The reliability metric reports 6 issues, which implies possible bugs, thus the grade E. There is 1 maintainability issue. The duplication of the source code is at 2.4\% of lines, which is low. The codebase is rather healthy.
 
-We used a test report platform, JaCoCo, to get detailed insights about the project coverage. The report is presented in \autoref{fig:jacoco}. The overall coverage is 8\% by conditions and 6\% by code branches. To compare different tools, we used IntelliJ IDEA\footref{fn:github} to load the JaCoCo report file \verb|jacoco.exec| into the IDE. The results obtained show that 15\% of classes have at least one test case with the overall line coverage of 7\%.
+Unfortunately, SonarQube failed to analyze the test coverage. The inability to find tests was verified by us for five Java projects. We externally checked the test coverage with JaCoCo, a test code coverage library\footnote{\url{https://www.eclemma.org/jacoco/}}.
+
+\begin{figure}
+\centering
+\includegraphics[width=1\linewidth]{figures/sonar-server}
+\caption{SonarQube codebase health overview report}
+\label{fig:sonar-server}
+\end{figure}
+
+The project contains tests. There are only 9 test files. Notably, one test file \verb|Tests.java| does not follow the test class naming conventions and contains test cases for two different classes. Other test files follow the FIRST principles coined by \cite{martin2009clean}; however, the tests use mocks to replace the server requests. Even though it makes the tests hermetic, the fidelity gets reduced, as explained by \cite{Wright2020}.
+
+We used JaCoCo, to get detailed insights about the project coverage. The report is presented in \autoref{fig:jacoco}. The overall coverage is 8\% by conditions and 6\% by code branches. To compare different tools, we used IntelliJ IDEA\footref{https://www.jetbrains.com/idea/} to load the JaCoCo report file \verb|jacoco.exec| into the IDE. The results obtained show that 15\% of classes have at least one test case with the overall line coverage of 7\%.
 
 \begin{figure}
 \centering
@@ -82,6 +93,25 @@ We used a test report platform, JaCoCo, to get detailed insights about the proje
 \caption{IntelliJ code coverage report}
 \label{fig:intellij-coverage}
 \end{figure}
+
+To assess the cyclomatic complexity (CC) of methods, we used DesigniteJava\footnote{\url{https://github.com/tushartushar/DesigniteJava}} CLI. We present the results in \autoref{fig:cc}. 69\% of the methods have the minimal CC of 1 or 2. 3\% of the methods have CC greater than 12. The total CC is low.
+
+\begin{figure}[ht]
+\label{fig:cc}
+\caption{Distribution of methods across cyclomatic complexity levels}
+\centering
+\include{plots/cc-original}
+\end{figure}
+
+To analyze the coupling between classes, we used Emerge\footnote{\url{https://github.com/glato/emerge}}. The tool produced a basic output similar to X-Ray\footnote{\url{https://marketplace.eclipse.org/content/x-ray-software-visualization}} in \autoref{fig:class-dependency-graph}. Although Emerge provided few details, we got an overall state of the class coupling. The diagram resembles a multilevel star, which is a good sign of few coupling points. Additionally, the heatmap mode helped us to find the candidates of exceptional entities, which we discuss in \autoref{sec:exceptional-packages-classes-and-methods}. The metrics include LoC and Number of Methods (NoM).
+
+\begin{figure}
+\centering
+\includegraphics[width=0.7\linewidth]{figures/emerge}
+\caption{Class dependency graph}
+\label{fig:class-dependency-graph}
+\end{figure}
+
 
 To get a quick overview on the package structure, we used \verb*|tree| to output all packages. The \verb*|-d| flag outputs only directories.
 
@@ -128,7 +158,7 @@ The project contained 82~classes. It was easier to read the source code manually
 	\item \emph{DataStore} is an abstract DAO class to store \GriefPrevention data. Its implementation is \emph{FlatFileDataStore}, which uses the filesystem to persist data.
 \end{itemize}
 
-\subsection{Exceptional Packages, Classes, and Methods}
+\subsection{Exceptional Packages, Classes, and Methods}\label{sec:exceptional-packages-classes-and-methods}
 
 We used \inCode to find the exceptional packages, classes, and methods in the project. The results are shown in \autoref{fig:package} for the package structure and \autoref{fig:exceptional-entities} for exceptional entities and methods.
 
@@ -148,7 +178,7 @@ The package structure has two namespaces, as we explained in \autoref{sec:first-
 \label{fig:exceptional-entities}
 \end{figure}
 
-We identified 9 exceptional classes with \inCode of three types: \emph{Data Classes}, \emph{God Classes}, and \emph{Tradition Breakers}. We used \verb*|DesignateJava| CLI\footnote{\url{https://github.com/tushartushar/DesigniteJava}} to assess additional metrics. We extracted the screenshots of the analysis in \autoref{sec:class-analysis-results} for conciseness. We show the~notable examples by the descending order in \autoref{tab:notable-exceptional-entities}. The findings relate to the classes from the old namespace; therefore, new maintainers introduced only 4 Java files with design flaws in the new namespace. The exceptional entities found are the key critical classes of the project, as explained in \autoref{sec:key-source-code-entities}. Thus, reengineering is needed to improve the code testability, maintainability, and extensibility. \inCode also reported code smells of type \emph{Tradition Breaker}, which we exclude from this report, because they are false positives.
+We identified 9 exceptional classes with \inCode of three types: \emph{Data Classes}, \emph{God Classes}, and \emph{Tradition Breakers}. We used \emph|DesignateJava| CLI to capture additional metrics. We extracted the screenshots of the analysis in \autoref{sec:class-analysis-results} for conciseness. We show the~notable examples by the descending order in \autoref{tab:notable-exceptional-entities}. The findings relate to the classes from the old namespace; therefore, new maintainers introduced only 4 Java files with design flaws in the new namespace. The exceptional entities found are the key critical classes of the project, as explained in \autoref{sec:key-source-code-entities}. Thus, reengineering is needed to improve the code testability, maintainability, and extensibility. \inCode also reported code smells of type \emph{Tradition Breaker}, which we exclude from this report, because they are false positives.
 
 \begin{table}[h]
     \centering

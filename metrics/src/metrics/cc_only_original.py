@@ -4,11 +4,12 @@ import matplotlib.pyplot as plt
 
 def visualize():
     df = pd.read_csv("../../../designite/designite-original/methodMetrics.csv")
+    bins = list(range(0, 13, 2)) + [float("inf")]
+    labels = ["1-2", "3-4", "5-6", "7-8", "9-10", "11-12", ">12"]
 
-    cc = df["CC"].value_counts().sort_index()
+    cc = pd.cut(df["CC"], bins=bins, labels=labels, include_lowest=True).value_counts().sort_index()
 
-    cc = cc[cc.index <= 11].reindex(range(1, 12), fill_value=0)
-    cc[">12"] = (df["CC"] > 12).sum()
+    print(cc)
 
     plt.figure(figsize=(6, 3))
     plt.bar(cc.index.astype(str), cc.values, color="gray", width=0.8)

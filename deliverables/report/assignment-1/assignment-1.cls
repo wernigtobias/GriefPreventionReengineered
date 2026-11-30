@@ -14,6 +14,10 @@
 
 \RequirePackage{enumitem}
 
+% Plot
+
+\usepackage{pgfplots}
+
 % Authors
 
 \newcommand{\authorinfo}[2]{%
