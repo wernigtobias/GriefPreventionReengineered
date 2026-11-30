@@ -17,10 +17,16 @@ Generate the reengineered map:
 uv run codecharta
 ```
 
-Generate and launch the local CodeCharta viewer (or drag both `.cc.json.gz` files into https://codecharta.com/ to compare original vs reengineered):
+Generate and open the local CodeCharta viewer in the browser (preloads both original and reengineered maps for direct comparison):
 
 ```bash
 uv run codecharta --open
+```
+
+Open the viewer without regenerating maps:
+
+```bash
+uv run codecharta --view-only
 ```
 
 Regenerate the original baseline map (from commit `dfb0003`):

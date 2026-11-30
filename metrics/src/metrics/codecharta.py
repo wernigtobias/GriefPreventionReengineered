@@ -1,10 +1,13 @@
 from __future__ import annotations
 
 import argparse
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import shutil
 import subprocess
 import sys
+from urllib.parse import urlencode, urlsplit
+import webbrowser
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 CODECHARTA_DIR = REPO_ROOT / "metrics" / "codecharta"
@@ -35,19 +38,58 @@ EXCLUDE_PATTERNS = [
     r"\.gitignore",
 ]
 
+_FIND_BROWSER_BUNDLE_JS = (
+    "const fs=require('fs'),p=require('path');"
+    "for(const d of process.env.PATH.split(p.delimiter)){"
+    "for(const c of [p.join(d,'..','codecharta-visualization','dist','bundler','browser'),"
+    "p.join(d,'codecharta-visualization')]){"
+    "if(!fs.existsSync(c))continue;"
+    "const r=fs.realpathSync(c);"
+    "const out=fs.statSync(r).isDirectory()?r:p.join(p.dirname(r),'dist','bundler','browser');"
+    "if(fs.existsSync(p.join(out,'index.html'))){console.log(out);process.exit(0);}"
+    "}}process.exit(1);"
+)
 
-def _resolve_tool(binary: str, npm_package: str) -> list[str]:
-    if shutil.which(binary):
-        return [binary]
+
+def _resolve_ccsh() -> list[str]:
+    if shutil.which("ccsh"):
+        return ["ccsh"]
     if shutil.which("npx"):
-        return ["npx", "-y", npm_package]
-    raise RuntimeError(f"Neither '{binary}' nor 'npx' found on PATH.")
+        return ["npx", "-y", "codecharta-analysis"]
+    raise RuntimeError("Neither 'ccsh' nor 'npx' found on PATH.")
+
+
+def _resolve_browser_bundle() -> Path:
+    binary = shutil.which("codecharta-visualization")
+    if binary:
+        candidate = Path(binary).resolve().parent / "dist" / "bundler" / "browser"
+        if (candidate / "index.html").is_file():
+            return candidate
+    if not shutil.which("npx"):
+        raise RuntimeError("Neither 'codecharta-visualization' nor 'npx' found on PATH.")
+    out = subprocess.check_output(
+        [
+            "npx",
+            "-y",
+            "--package=codecharta-visualization",
+            "--",
+            "node",
+            "-e",
+            _FIND_BROWSER_BUNDLE_JS,
+        ],
+        cwd=REPO_ROOT,
+        text=True,
+    ).strip()
+    bundle = Path(out)
+    if not (bundle / "index.html").is_file():
+        raise RuntimeError(f"CodeCharta browser bundle not found at: {bundle}")
+    return bundle
 
 
 def create_report(output_path: Path, commit: str | None = None) -> Path:
     output_path.parent.mkdir(parents=True, exist_ok=True)
     cmd = [
-        *_resolve_tool("ccsh", "codecharta-analysis"),
+        *_resolve_ccsh(),
         "analyse",
         "-p",
         "-e",
@@ -74,17 +116,58 @@ def create_report(output_path: Path, commit: str | None = None) -> Path:
     return output_path
 
 
-def open_visualization() -> None:
-    print("Maps available to load/compare in CodeCharta:")
-    if ORIGINAL_MAP.exists():
-        print(f"  Original:     {ORIGINAL_MAP}")
-    if REENGINEERED_MAP.exists():
-        print(f"  Reengineered: {REENGINEERED_MAP}")
-    subprocess.run(
-        _resolve_tool("codecharta-visualization", "codecharta-visualization"),
-        check=True,
-        cwd=REPO_ROOT,
-    )
+def _make_handler(browser_dir: Path, maps: dict[str, Path]) -> type[SimpleHTTPRequestHandler]:
+    class CodeChartaHandler(SimpleHTTPRequestHandler):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, directory=str(browser_dir), **kwargs)
+
+        def do_GET(self) -> None:
+            path = urlsplit(self.path).path
+            if path in maps:
+                data = maps[path].read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/octet-stream")
+                self.send_header("Content-Length", str(len(data)))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self.wfile.write(data)
+                return
+            super().do_GET()
+
+        def log_message(self, format: str, *args) -> None:
+            return
+
+    return CodeChartaHandler
+
+
+def open_visualization(port: int = 0, no_browser: bool = False) -> None:
+    browser_dir = _resolve_browser_bundle()
+    maps: dict[str, Path] = {}
+    if ORIGINAL_MAP.is_file():
+        maps["/maps/original.cc.json.gz"] = ORIGINAL_MAP
+    if REENGINEERED_MAP.is_file():
+        maps["/maps/reengineered.cc.json.gz"] = REENGINEERED_MAP
+
+    handler = _make_handler(browser_dir, maps)
+    server = ThreadingHTTPServer(("127.0.0.1", port), handler)
+    actual_port = server.server_address[1]
+    query = urlencode([("file", route) for route in maps])
+    url = f"http://127.0.0.1:{actual_port}/" + (f"?{query}" if query else "")
+
+    print(f"Serving CodeCharta at: {url}")
+    for route, file_path in maps.items():
+        print(f"  {route} -> {file_path}")
+    print("Press Ctrl+C to stop.")
+
+    if not no_browser:
+        webbrowser.open(url)
+
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -102,13 +185,21 @@ def main(argv: list[str] | None = None) -> None:
     )
     parser.add_argument(
         "--open",
+        "--start",
+        dest="open",
         action="store_true",
-        help="Launch CodeCharta visualization after generating the map.",
+        help="Serve CodeCharta in browser with maps preloaded after generating.",
     )
     parser.add_argument(
         "--view-only",
         action="store_true",
-        help="Launch CodeCharta visualization without regenerating maps.",
+        help="Serve CodeCharta in browser without regenerating maps.",
+    )
+    parser.add_argument(
+        "--port",
+        type=int,
+        default=0,
+        help="Local HTTP port for CodeCharta viewer (default: random free port).",
     )
     args = parser.parse_args(argv)
 
@@ -119,7 +210,7 @@ def main(argv: list[str] | None = None) -> None:
         print(f"\nCodeCharta map written to: {generated}")
 
     if args.open or args.view_only:
-        open_visualization()
+        open_visualization(port=args.port)
 
 
 if __name__ == "__main__":
