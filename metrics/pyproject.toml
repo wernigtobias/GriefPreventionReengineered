@@ -4,7 +4,8 @@ version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
 authors = [
-    { name = "Dmytro Ivashchenko", email = "gen.style22@gmail.com" }
+    { name = "Dmytro Ivashchenko", email = "gen.style22@gmail.com" },
+    { name = "Tobias Wernig", email = "towerni@edu.aau.at"}
 ]
 requires-python = ">=3.13"
 dependencies = [
@@ -15,6 +16,7 @@ dependencies = [
 
 [project.scripts]
 metrics = "metrics:main"
+codecharta = "metrics.codecharta:main"
 
 [build-system]
 requires = ["uv_build>=0.13.0,<0.14.0"]
