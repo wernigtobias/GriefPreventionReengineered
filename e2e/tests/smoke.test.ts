@@ -10,7 +10,13 @@ describe("Minecraft Server Smoke Test", () => {
     beforeAll(async () => {
         // try {
         minecraft = new MinecraftContainer();
+        process.stdout.write("Container starts\n");
         await minecraft.start();
+        process.stdout.write("\n\n===============================\n");
+        process.stdout.write("Container started\n");
+        process.stdout.write(`SERVER: ${minecraft.host}:${minecraft.port}\n`);
+        process.stdout.write(`DEBUG: ${minecraft.host}:${minecraft.debugPort}\n`);
+        process.stdout.write("===============================\n\n");
         botFactory = new BotFactory(minecraft.host, minecraft.port);
         // } finally {
         //     await waitMs(1000000);

@@ -2,6 +2,7 @@ import {GenericContainer, type StartedTestContainer, Wait} from "testcontainers"
 
 const IMAGE = "itzg/minecraft-server:2026.11.0-java25-jdk";
 const MINECRAFT_PORT = 25565;
+const DEBUG_PORT = 5005;
 
 export class MinecraftContainer {
     private readonly container: GenericContainer;
@@ -23,6 +24,7 @@ export class MinecraftContainer {
                     UID: "0",
                     GID: "0",
                     // MODRINTH_PROJECTS: "viaversion",
+                    JVM_OPTS: `-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:${DEBUG_PORT}`,
                 })
                 .withLogConsumer((stream) => {
                     stream.on("data", (line) => {
@@ -47,7 +49,7 @@ export class MinecraftContainer {
                         target: "/data/bukkit.yml",
                     },
                 ])
-                .withExposedPorts(MINECRAFT_PORT)
+                .withExposedPorts(MINECRAFT_PORT, DEBUG_PORT)
                 .withWaitStrategy(
                         Wait.forLogMessage(/Done \([^)]+\)! For help, type "help"/, 1),
                 )
@@ -72,6 +74,14 @@ export class MinecraftContainer {
         }
 
         return this.startedContainer.getMappedPort(MINECRAFT_PORT);
+    }
+
+    public get debugPort(): number {
+        if (!this.startedContainer) {
+            throw new Error("Minecraft container is not running");
+        }
+
+        return this.startedContainer.getMappedPort(DEBUG_PORT);
     }
 
     public async stop(): Promise<void> {
