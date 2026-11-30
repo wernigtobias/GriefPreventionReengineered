@@ -1,0 +1,29 @@
+\begin{tikzpicture}[
+    >=stealth,
+    pkg/.style={
+        draw,
+        fill=gray!10,
+        align=center,
+        font=\ttfamily\footnotesize,
+        minimum width=3.8cm,
+        minimum height=1cm,
+    },
+    dep/.style={->, dashed, thick},
+]
+
+\node[pkg] (core)   at (0, 0)    {me.ryanhamshire.\\GriefPrevention};
+\node[pkg] (vis)    at (5, 2.2)  {com.griefprevention.\\visualization};
+\node[pkg] (events) at (5, -2.2) {com.griefprevention.\\events};
+\node[pkg] (impl)   at (10, 0)   {com.griefprevention.\\visualization.impl};
+
+\draw[dep] (core)   to[bend left=15]  node[above left, font=\small]  {9} (vis);
+\draw[dep] (vis)    to[bend left=15]  node[below right, font=\small] {7} (core);
+
+\draw[dep] (vis)    to[bend left=15]  node[right, font=\small]       {2} (events);
+\draw[dep] (events) to[bend left=15]  node[left, font=\small]        {2} (vis);
+
+\draw[dep] (events) to[bend right=15] node[below right, font=\small] {2} (impl);
+\draw[dep] (impl)   to[bend right=15] node[above right, font=\small] {3} (vis);
+\draw[dep] (events) to[bend left=15]  node[below left, font=\small]  {1} (core);
+
+\end{tikzpicture}

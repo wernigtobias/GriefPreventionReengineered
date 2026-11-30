@@ -285,8 +285,71 @@ Find out:
 
 - [ ] 2 SRP.
 - [ ] 1 OCP/LSP.
-- [ ] 1 DIP.
-- [ ] 1 ADP.
+
+\section{DIP Violation}\label{sec:dip-violation}
+
+The Dependency Inversion Principle (DIP) states that high-level domain logic should not depend directly on concrete low-level classes.
+Instead, both should depend on abstractions.
+
+In \GriefPrevention, the class \verb|PlayerData| models player-tied state and rules such as claim-block accounting, accrual limits, and PvP combat timeouts.
+Rather than receiving its dependencies through abstractions, it accesses the concrete \verb|GriefPrevention| plugin class through the static field \verb|GriefPrevention.instance|
+and reads configuration values and storage state directly from it.
+
+In \verb|loadDataFromSecondaryStorage()|, \verb|PlayerData| loads stored player data through \break\verb|GriefPrevention.instance.dataStore| and checks settings such as \verb|config_claims_initialBlocks|.
+In \verb|getClaims()|, it bypasses the public methods of \verb|DataStore| and directly iterates over and modifies its internal \verb|claims| list and \verb|claimIDMap| to remove inactive claims:
+
+\begin{lstlisting}[language=Java]
+// PlayerData.java, lines 220-223
+private void loadDataFromSecondaryStorage()
+{
+    PlayerData storageData = GriefPrevention.instance.dataStore
+            .getPlayerDataFromStorage(this.playerID);
+    // ...
+}
+
+// PlayerData.java, lines 264-277
+DataStore dataStore = GriefPrevention.instance.dataStore;
+int totalClaimsArea = 0;
+for (int i = 0; i < dataStore.claims.size(); i++)
+{
+    Claim claim = dataStore.claims.get(i);
+    if (!claim.inDataStore)
+    {
+        Claim remove = dataStore.claims.remove(i--);
+        dataStore.claimIDMap.remove(remove.getID());
+        // ...
+    }
+}
+\end{lstlisting}
+
+Other methods in \verb|PlayerData| follow the same pattern, such as \verb|inPvpCombat()| and \break\verb|getAccruedClaimBlocksLimit()|.
+The \verb|Claim| class also accesses \verb|GriefPrevention.instance.dataStore| for player lookups and localized messages.
+
+Because these dependencies are hidden behind a static concrete singleton, \verb|PlayerData| cannot be unit-tested in isolation without initializing the plugin and its data store.
+Changing how configuration or claim persistence is implemented also requires changes inside \verb|PlayerData|.
+
+\section{ADP Violation}\label{sec:adp-violation}
+
+The Acyclic Dependencies Principle (ADP) states that the package dependency graph must not contain cycles, so that packages can be understood, built, and tested independently.
+
+Using the CodeCharta dependency lens and verifying the imports in \verb|src/main/java|, we found a strongly connected component between the legacy root package \texttt{me.ryanhamshire.GriefPrevention} and the visualization packages under \NewNamespace{} (\autoref{fig:adp-package-cycles}).
+It contains multiple overlapping cycles, notably:
+
+\begin{figure}[ht]
+\centering
+\input{plots/adp-package-cycles}
+\caption{Package dependency cycles between the legacy root package and the visualization subsystem (edge weights denote class-level dependencies extracted from CodeCharta's dependency lens)}
+\label{fig:adp-package-cycles}
+\end{figure}
+
+\begin{itemize}
+    \item \emph{Core and visualization cycle:} \verb|PlayerData| holds a \verb|BoundaryVisualization| field, and classes such as \verb|DataStore| and \verb|BlockEventHandler| invoke \verb|BoundaryVisualization.visualizeClaim(...)|. In return, \verb|BoundaryVisualization| accesses \verb|GriefPrevention.instance| for scheduling, logging, and data lookup, and \verb|Boundary| references \verb|Claim|.
+
+    \item \emph{Visualization, events, and implementation cycle:} \verb|BoundaryVisualization| dispatches \verb|BoundaryVisualizationEvent|, whose static \verb|DEFAULT_PROVIDER| field directly instantiates \verb|AntiCheatCompatVisualization| and \verb|FakeBlockVisualization| while also reading \verb|GriefPrevention.instance|. Both concrete implementations inherit from \verb|BoundaryVisualization| via \verb|BlockBoundaryVisualization|, closing the cycle.
+\end{itemize}
+
+Although the \NewNamespace namespace was introduced to separate newer features from the legacy code, these cycles couple all four packages together so none of them can be built or tested on its own.
+
 - [ ] 1 duplication / DRY.
 - [ ] Others.
 
