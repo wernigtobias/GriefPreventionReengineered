@@ -27,7 +27,7 @@
 
 \chapter{Initial Understanding}
 
-To get a first impression on the project, we answer questions presented in the following sections. Most of the patterns used in this report are described by \cite{Deme08a}.
+To get a first impression of the project, we answer questions presented in the following sections. Most of the patterns used in this report are described by \cite{Deme08a}.
 
 \section{Main Features of \GriefPrevention}
 
@@ -36,23 +36,23 @@ To get a first impression on the project, we answer questions presented in the f
 \begin{itemize}
  \item \emph{Land privatization} allows the player to mark the land as their own; other players cannot destroy it, use mechanisms, or steal items from chests.
  \item \emph{Spam prevention} prohibits repeated and similar messages, ASCII art, advertisements with IP addresses, gibberish spam, and commands spam.
- \item \emph{Loot protection} prevents other players from collecting the loot dropped on other player's death.
- \item \emph{PvP\footnote{A type of a multiplayer conflict between players.} protection} disables setting fire or lava near other players and teleportation to escape combat.
+ \item \emph{Loot protection} prevents other players from collecting the loot dropped on other players' death.
+ \item \emph{PvP\footnote{A type of multiplayer conflict between players.} protection} disables setting fire or lava near other players and teleportation to escape combat.
 \end{itemize}
 
 The authors claim that the plugin works on the server side without maintenance required. The advantages of the plugin include no required configuration steps; no additional externally managed database is needed.
 
-\GriefPrevention is released under \License. The license allows to modify and publish the code changes for the second assignment.
+\GriefPrevention is released under \License. The license allows modifying and publishing the code changes for the second assignment.
 
 \section{Applying the \enquote{Read all the Code in One Hour} Pattern}
 
 \subsection{First Impressions on the Design and Implementation}\label{sec:first-impressions-on-the-design-and-implementation}
 
-To analyze the codebase, we cloned the source code from the GitHub repository\footref{fn:github}. To understand the size of the project, we used lines of code (LoC) as the basic metric to measure the feasibility of understanding the high-level architecture of the project, its shortcomings, and possibilities of a subsequent reengineering.
+To analyze the codebase, we cloned the source code from the GitHub repository\footref{fn:github}. To understand the size of the project, we used lines of code (LoC) as the basic metric to measure the feasibility of understanding the high-level architecture of the project, its shortcomings, and the possibilities of a subsequent reengineering.
 
 We used \verb|cloc|, a CLI utility, on \verb|src/main| to output the LoC metric. The project uses Java as the only programming language. One YAML file and one plain text file are the configuration files. There are 82~Java files that amount to 13033~LoC across 105~classes including nested classes, as reported by \inCode. Some of the code contains comments (3804~lines).
 
-The documentation is concise, uses no complex grammar structures, and up-to-date. It successfully captures the state of the project and helps to understand the source code. The documentation includes Javadoc and inline comments. 35\% of classes contain no documentation.
+The documentation is concise, uses no complex grammar structures, and up to date. It successfully captures the state of the project and helps to understand the source code. The documentation includes Javadoc and inline comments. 35\% of classes contain no documentation.
 
 We analyzed the project with SonarQube\footnote{\url{https://www.sonarsource.com/products/sonarqube/}}, a codebase-wide static analysis tool. It provided the codebase health metrics, as we show in \autoref{fig:sonar-server}. The reliability metric reports 6 issues, which implies possible bugs, thus the grade E. There is 1 maintainability issue. The duplication of the source code is at 2.4\% of lines, which is low. The codebase is rather healthy.
 
@@ -60,11 +60,11 @@ Unfortunately, SonarQube failed to analyze the test coverage. We externally chec
 
 The project contains tests. There are only 9 test files. Notably, one test file \verb|Tests.java| does not follow the test class naming conventions and contains test cases for two different classes. Other test files follow the FIRST principles coined by \cite{martin2009clean}; however, the tests use mocks to replace the server requests. Even though it makes the tests hermetic, the fidelity gets reduced, as explained by \cite{Wright2020}.
 
-We used JaCoCo, to get detailed insights about the project coverage. The report is presented in \autoref{fig:jacoco}. The overall coverage is 8\% by conditions and 6\% by code branches. To compare different tools, we used IntelliJ IDEA\footnote{\url{https://www.jetbrains.com/idea/}} to load the JaCoCo report file \verb|jacoco.exec| into the IDE. The results obtained show that 15\% of classes have at least one test case with the overall line coverage of 7\% (\autoref{fig:intellij-coverage}).
+We used JaCoCo to get detailed insights about the project coverage. The report is presented in \autoref{fig:jacoco}. The overall coverage is 8\% by conditions and 6\% by code branches. To compare different tools, we used IntelliJ IDEA\footnote{\url{https://www.jetbrains.com/idea/}} to load the JaCoCo report file \verb|jacoco.exec| into the IDE. The results obtained show that 15\% of classes have at least one test case with the overall line coverage of 7\% (\autoref{fig:intellij-coverage}).
 
 To assess the cyclomatic complexity (CC) of methods, we used DesigniteJava\footnote{\url{https://github.com/tushartushar/DesigniteJava}} CLI. We present the results in \autoref{fig:cc}. 69\% of the methods have the minimal CC of 1 or 2. 3\% of the methods have CC greater than 12. The total CC is low.
 
-To analyze the coupling between classes, we used Emerge\footnote{\url{https://github.com/glato/emerge}}. The tool produced a basic output similar to X-Ray\footnote{\url{https://marketplace.eclipse.org/content/x-ray-software-visualization}} in \autoref{fig:class-dependency-graph}. Although Emerge provided few details, we got an overall state of the class coupling. The diagram resembles a multilevel star, which is a good sign of few coupling points. Additionally, the heatmap mode helped us to find the candidates of exceptional entities, which we discuss in \autoref{sec:exceptional-packages-classes-and-methods}. The metrics include LoC and Number of Methods (NoM).
+To analyze the coupling between classes, we used Emerge\footnote{\url{https://github.com/glato/emerge}}. The tool produced a basic output similar to X-Ray\footnote{\url{https://marketplace.eclipse.org/content/x-ray-software-visualization}} in \autoref{fig:class-dependency-graph}. Although Emerge provided few details, we got an overall state of the class coupling. The diagram resembles a multilevel star, which is a good sign of few coupling points. Additionally, the heatmap mode helped us to find the candidates for exceptional entities, which we discuss in \autoref{sec:exceptional-packages-classes-and-methods}. The metrics include LoC and Number of Methods (NoM).
 
 The source code is organized in 18~package directories. Notably, the project uses two package namespaces. The reason is that the original maintainer used the \OldNamespace namespace, while the new maintainers created a fork and placed the new code in \NewNamespace. Two namespaces coexist for backward compatibility purposes but should introduce no complexities during the reengineering. Overall, the architecture is clear.
 
@@ -72,7 +72,7 @@ We consider a reengineering feasible: the project is small (13033~LoC), it build
 
 \subsection{Inheritance Structure}
 
-We used the capabilities of \inCode\footnote{\url{https://intooitus.com/products/incode/}} to assess the inheritance map, which is shown in \autoref{fig:inheritance}. There are 8~inheritance trees: 7~trees have depth of 1~children; 1~tree has depth of 3~children. The tree with 7~implementations has the children of the \verb*|ClaimEvent| abstract class. It is common for applications to have distinct event classes. There are 3 interfaces, which is appropriate for the size of the project of 82~classes.
+We used the capabilities of \inCode\footnote{\url{https://intooitus.com/products/incode/}} to assess the inheritance map, which is shown in \autoref{fig:inheritance}. There are 8~inheritance trees: 7~trees have depth of 1~children; 1~tree has depth of 3~children. The tree with 7~implementations has the children of the \verb*|ClaimEvent| abstract class. It is common for applications to have distinct event classes. There are 3 interfaces, which is appropriate for the size of a project of 82~classes.
 
 However, the inheritance map already highlights 16 classes with design flaws on class or method level; we discuss the 9 classes with class-level flaws in \autoref{sec:exceptional-packages-classes-and-methods}.
 
@@ -87,7 +87,7 @@ Since the project contains only 82~Java files, we identified the key entities by
 
 	\item \emph{Claim} is a holder class for land claims, which includes the player ID, the lower and upper boundaries by $(x; y; z)$ coordinates, and claim permission type.
 	
-	\item \emph{ClaimPermission} is a enumeration of permission types for \emph{claims}, such as to allow chest management or build on the claimed land.
+	\item \emph{ClaimPermission} is an enumeration of permission types for \emph{claims}, such as to allow chest management or build on the claimed land.
 	
 	\item \emph{DataStore} is an abstract DAO class to store \GriefPrevention data. Its implementation is \emph{FlatFileDataStore}, which uses the filesystem to persist data.
 \end{itemize}
@@ -98,7 +98,7 @@ We used \inCode to find the exceptional packages, classes, and methods in the pr
 
 The package structure has two namespaces, as we explained in \autoref{sec:first-impressions-on-the-design-and-implementation}. The authors use the package-by-layer approach, which is appropriate in a small project. However, the old \OldNamespace namespace has most of the classes in its root, as we show in the upper-left rectangle in \autoref{fig:package}. The new \NewNamespace namespace improved on the structure. It is necessary to refactor the package structure in the context of the course, although it will break the backwards compatibility of old clients. The suggested changes include the unification of the namespaces and the consistent usage of the appropriate package layering across the project.
 
-We identified 9 exceptional classes with \inCode of three types: \emph{Data Classes}, \emph{God Classes}, and \emph{Tradition Breakers}. We used the DesigniteJava CLI to capture additional metrics. We extracted the screenshots of the analysis in \autoref{sec:class-analysis-results} for conciseness. We show the~notable examples by the descending order in \autoref{tab:notable-exceptional-entities}. The findings relate to the classes from the old namespace; therefore, new maintainers introduced only 4 Java files with design flaws in the new namespace. The exceptional entities found are the key critical classes of the project, as explained in \autoref{sec:key-source-code-entities}. Thus, reengineering is needed to improve the code testability, maintainability, and extensibility. \inCode also reported code smells of type \emph{Tradition Breaker}, which we exclude from this report, because they are false positives.
+We identified 9 exceptional classes with \inCode of three types: \emph{Data Classes}, \emph{God Classes}, and \emph{Tradition Breakers}. We used the DesigniteJava CLI to capture additional metrics. We extracted the screenshots of the analysis in \autoref{sec:class-analysis-results} for conciseness. We show the~notable examples in descending order in \autoref{tab:notable-exceptional-entities}. The findings relate to the classes from the old namespace; therefore, new maintainers introduced only 4 Java files with design flaws in the new namespace. The exceptional entities found are the key critical classes of the project, as explained in \autoref{sec:key-source-code-entities}. Thus, reengineering is needed to improve the code testability, maintainability, and extensibility. \inCode also reported code smells of type \emph{Tradition Breaker}, which we exclude from this report, because they are false positives.
 
 \begin{table}[h]
     \centering
@@ -126,7 +126,7 @@ We identified 9 exceptional classes with \inCode of three types: \emph{Data Clas
     \end{threeparttable}
 \end{table}
 
-We identified 20 exceptional methods with \inCode of two types: \emph{Data Clump}, and \emph{Feature Envy}.
+We identified 20 exceptional methods with \inCode of two types: \emph{Data Clump} and \emph{Feature Envy}.
 
 The \emph{Data Clump} code smell describes the high amount of method parameter list. One example is \verb*|BoundingBox#verify| method, where it is possible to substitute raw integers with \verb*|IntVector| class found in the project:
 
@@ -190,7 +190,7 @@ The project is a Minecraft server plugin. The build system used is Maven. The pr
 
 To run the plugin, we needed a Minecraft server. For development purposes, we scaffolded an end-to-end test environment using Testcontainers and Mineflayer\footnote{\url{https://github.com/prismarinejs/mineflayer}}, a JavaScript library to create Minecraft bots.
 
-We wrote smoke tests to verify that the plugin loads and the land claims work. The chat command \verb|/kit claim| issues a plugin-specific item to manage claims with \verb|/claim|. The test verifies that the claimed land by the \emph{owner} remains unchanged after the \emph{intruder}'s digging command. The tests are available at the forked GitHub repository\footnote{\url{https://github.com/wernigtobias/GriefPreventionReengineered/tree/master/e2e}}.
+We wrote smoke tests to verify that the plugin loads and the land claims work. The chat command \verb|/kit claim| issues a plugin-specific item to manage claims with \verb|/claim|. The test verifies that the land claimed by the \emph{owner} remains unchanged after the \emph{intruder}'s digging command. The tests are available in the forked GitHub repository\footnote{\url{https://github.com/wernigtobias/GriefPreventionReengineered/tree/master/e2e}}.
 
 We found out that \GriefPrevention writes the claims into the server's filesystem. An example of the claim is shown below, where the default claim covers 243~blocks.
 
