@@ -3,7 +3,7 @@
 
 \newcommand{\GriefPrevention}{\textsc{GriefPrevention}\xspace}
 \newcommand{\License}{GNU~General Public License~v3.0\xspace}
-\newcommand{\OldNamespace}{\texttt{com\-.me\-.ryanhamshire\-.GriefPrevention}\xspace}
+\newcommand{\OldNamespace}{\texttt{me\-.ryanhamshire\-.GriefPrevention}\xspace}
 \newcommand{\NewNamespace}{\texttt{com\-.griefprevention}\xspace}
 \newcommand{\inCode}{inCode\xspace}
 
@@ -78,7 +78,7 @@ Unfortunately, SonarQube failed to analyze the test coverage. The inability to f
 
 The project contains tests. There are only 9 test files. Notably, one test file \verb|Tests.java| does not follow the test class naming conventions and contains test cases for two different classes. Other test files follow the FIRST principles coined by \cite{martin2009clean}; however, the tests use mocks to replace the server requests. Even though it makes the tests hermetic, the fidelity gets reduced, as explained by \cite{Wright2020}.
 
-We used JaCoCo, to get detailed insights about the project coverage. The report is presented in \autoref{fig:jacoco}. The overall coverage is 8\% by conditions and 6\% by code branches. To compare different tools, we used IntelliJ IDEA\footref{https://www.jetbrains.com/idea/} to load the JaCoCo report file \verb|jacoco.exec| into the IDE. The results obtained show that 15\% of classes have at least one test case with the overall line coverage of 7\%.
+We used JaCoCo, to get detailed insights about the project coverage. The report is presented in \autoref{fig:jacoco}. The overall coverage is 8\% by conditions and 6\% by code branches. To compare different tools, we used IntelliJ IDEA\footnote{\url{https://www.jetbrains.com/idea/}} to load the JaCoCo report file \verb|jacoco.exec| into the IDE. The results obtained show that 15\% of classes have at least one test case with the overall line coverage of 7\%.
 
 \begin{figure}
 \centering
@@ -97,8 +97,8 @@ We used JaCoCo, to get detailed insights about the project coverage. The report 
 To assess the cyclomatic complexity (CC) of methods, we used DesigniteJava\footnote{\url{https://github.com/tushartushar/DesigniteJava}} CLI. We present the results in \autoref{fig:cc}. 69\% of the methods have the minimal CC of 1 or 2. 3\% of the methods have CC greater than 12. The total CC is low.
 
 \begin{figure}[ht]
-\label{fig:cc}
 \caption{Distribution of methods across cyclomatic complexity levels}
+\label{fig:cc}
 \centering
 \include{plots/cc-original}
 \end{figure}
@@ -222,6 +222,39 @@ synchronized public CreateClaimResult createClaim(World world, int x1, int x2, i
 
 Methods related to \emph{Feature Envy} excessively use attributes of other classes. In this case, it is viable to apply the Information Expert pattern for reengineering.
 
+\section{Change History}\label{sec:change-history}
+
+To find the classes that changed most frequently and the classes that changed together, we used the git log parser of CodeCharta\footnote{\url{https://codecharta.com/docs/parser/git-log}}, which we also use for the metrics in \autoref{sec:srp-griefprevention}. The analysis covers the full history of the original repository, from the first commit on 2012-03-29 to our baseline commit \verb|dfb0003| on 2026-11-05. \autoref{tab:change-frequency} lists the most frequently changed classes.
+
+\begin{table}[h]
+    \centering
+    \caption{Most frequently changed classes until commit \texttt{dfb0003}}
+    \label{tab:change-frequency}
+    \begin{tabular}{|l|r|r|r|}
+        \hline
+        Class Name & Commits & Authors & Real LoC \\
+        \hline
+        \verb|PlayerEventHandler| & 342 & 36 & 1704 \\
+        \verb|GriefPrevention|    & 327 & 38 & 2065 \\
+        \verb|DataStore|          & 201 & 24 & 970  \\
+        \verb|EntityEventHandler| & 168 & 18 & 613  \\
+        \verb|BlockEventHandler|  & 150 & 26 & 911  \\
+        \verb|Claim|              & 83  & 15 & 408  \\
+        \hline
+    \end{tabular}
+\end{table}
+
+The most frequently changed classes are the two \emph{God Classes} from \autoref{sec:exceptional-packages-classes-and-methods}, the three event handlers that contain the protection rules for player, entity, and block events, and the \verb|Claim| model. All of them are located in the root of the old \OldNamespace namespace, and each of them was edited by 15 to 38 different authors.
+
+CodeCharta reports temporal coupling for 26 file pairs that changed together in at least 35\% of the commits. Many of them come from project-wide formatting commits rather than from feature changes, as we show in \autoref{sec:srp-datastore}. Two pairs, however, are caused by feature changes:
+
+\begin{itemize}
+    \item \verb|ClaimPermission| changed together with \verb|Claim| and \verb|GriefPrevention| in 78\% of its 9 commits. Renaming the \verb|Inventory| permission to \verb|Container| and making \verb|/managetrust| hierarchical required changes to the enum, the claim model, and the command code at the same time. We discuss this in \autoref{sec:ocp-claimpermission}.
+    \item \verb|AutoExtendClaimTask| changed together with \verb|GriefPrevention| in 52\% of its 21 commits. For example, renaming the \verb|MaximumDepth| configuration option to \verb|MinimumY| and making it configurable per world required changes to \verb|AutoExtendClaimTask|, to \verb|DataStore|, and to the configuration fields of \verb|GriefPrevention|.
+\end{itemize}
+
+Both observations indicate architectural decay: the changes concentrate in a few large classes, and feature changes ripple into the \verb|GriefPrevention| main class, because it holds the configuration and the command handling of all features.
+
 \section{Mock Installation}\label{sec:mock-installation}
 
 The project is a Minecraft server plugin. The build system used is Maven. The project uses the classic Maven archetype with \verb*|src| folder. To obtain the JAR, we invoked the Maven \emph{package} lifecycle command, which compiled Java classes, executed tests, and bundled the project in a JAR. The command completed without errors:
@@ -252,29 +285,49 @@ We~verified that the plugin required no configuration, as suggested by the docum
 
 To study the interfactions of features implemented, we analyzed the program execution. We used IntelliJ IDEA to connect to a remote JVM. We exposed two ports in the Minecraft server container: the server connection port, and the JVM debug port. We ran the smoke test, as explained in \autoref{sec:mock-installation}, with line-by-line execution.
 
-\verb*|GriefPrevention| class registers commands on the server startup. The Bukkit plugin API that \GriefPrevention implements invokes the commands on request. The only command in the project is \verb*|ClaimCommand| manages \emph{claims} to prevent land griefing. We show an example of the debugger stack frames in \autoref{fig:debug-frames}, which follows the \emph{claims} save workflow to the filesystem.
+\verb*|GriefPrevention| class registers commands on the server startup. The Bukkit plugin API that \GriefPrevention implements invokes the commands on request. Only the \verb|/claim| command was extracted into its own \verb*|ClaimCommand| class; all other commands are still handled in \verb|GriefPrevention#onCommand|, as we discuss in \autoref{sec:srp-griefprevention}. We show an example of the debugger stack frames in \autoref{fig:debug-frames}, which follows the \emph{claims} save workflow to the filesystem.
 
-\section{Main Features of GriefPrevention}
-
-% TODO:
-TODO: As we see, the exceptional entities are also the main entities of \GriefPrevention.
-
-TODO: Also mention 
-
- Apply patterns:
- - [ ] Study the Exceptional Entities.
- - [ ] Look for the Contracts.
-- [ ] Look for Key Methods.
-- [ ] Look for Template/Hook Methods.
-Find out:
-- [ ] How three main features of the subject system are implemented (mention the main classes, methods and briefly describe how they depend on each other)..
-
-\begin{figure}
+\begin{figure}[ht]
 \centering
 \includegraphics[width=0.7\linewidth]{figures/debug-frames}
 \caption{Stack frames on \texttt{/claim} command}
 \label{fig:debug-frames}
 \end{figure}
+
+% Long \verb names in this chapter cannot be hyphenated, so allow looser spacing
+\sloppy
+
+\section{Applying the Pattern \enquote{Look for the Contracts}}\label{sec:contracts}
+
+To find out what the classes of \GriefPrevention expect from their clients, we looked for key methods, constructor calls, and template/hook methods.
+
+\paragraph{Bukkit contract.} \verb|GriefPrevention| extends \verb|JavaPlugin|, and Bukkit calls its \verb|onEnable()| method on server startup. There, the plugin registers five \verb|Listener| classes with \verb|registerEvents(...)|: \verb|PlayerEventHandler|, \verb|BlockEventHandler|, \verb|EntityEventHandler|, \verb|EntityDamageHandler|, and \verb|InteractionProtectionHandler|. Bukkit then calls every method annotated with \verb|@EventHandler| whose parameter type matches the event, such as \verb|onBlockBreak(BlockBreakEvent)|. The parameter type therefore tells which game event a method handles.
+
+\paragraph{Key methods.} The most important types of the project are \verb|Claim|, \verb|PlayerData|, and \verb|ClaimPermission|. The methods that take or return these types are the key methods of \GriefPrevention:
+\begin{itemize}
+    \item \verb|DataStore#getClaimAt(Location, boolean, Claim)| finds the claim at a location, using the last visited claim as a cache.
+    \item \verb|DataStore#getPlayerData(UUID)| returns the claim blocks, settings, and combat state of a player.
+    \item \verb|DataStore#createClaim(...)| creates and stores a new claim.
+    \item \verb|Claim#checkPermission(Player, ClaimPermission, Event)| decides whether a player may perform an action in a claim. It returns \verb|null| if the action is allowed, and otherwise a \verb|Supplier<String>| with the denial message.
+\end{itemize}
+
+\paragraph{Constructor calls.} The \verb|CommandHandler| constructor expects the plugin instance and one or more command names, and registers the new object as the executor of these commands. \verb|setUpCommands()| shows the intended usage: \verb|new ClaimCommand(this)| is the only call needed to add a command. \verb|Claim|, in contrast, has a public constructor with four separate \verb|List<String>| parameters, one for each trust level, which we discuss in \autoref{sec:ocp-claimpermission}.
+
+\paragraph{Template/hook methods.} \verb|DataStore| implements the template part of the storage logic and leaves the actual persistence to abstract hook methods, such as \verb|writeClaimToStorage(Claim)|, \verb|getPlayerDataFromStorage(UUID)|, \verb|deleteClaimFromSecondaryStorage(Claim)|, and \verb|close()|. For example, the template method \verb|saveClaim(Claim)| calls the hook \verb|writeClaimToStorage(Claim)|, which \verb|FlatFileDataStore| implements. The visualization package follows the same idea: \verb|BoundaryVisualization| declares the hooks \verb|draw(...)| and \verb|erase(...)|, and \verb|BlockBoundaryVisualization| adds the hooks \verb|addCornerElements(...)| and \verb|addSideElements(...)| for its subclasses.
+
+\paragraph{Add-on contract.} \GriefPrevention also offers a contract to other plugins through its own events. \verb|DataStore#createClaim(...)| fires a \verb|ClaimCreatedEvent|, which add-ons can cancel, and \verb|Claim#checkPermission(...)| fires a \verb|ClaimPermissionCheckEvent|, which allows add-ons to override the permission decision.
+
+\section{Implementation of the Main Features}\label{sec:implementation-of-the-main-features}
+
+The three features below depend on the same few classes: \verb|GriefPrevention| holds the configuration, \verb|DataStore| provides the claims and player data, and \verb|PlayerData| holds the per-player state. These are exactly the exceptional entities from \autoref{sec:exceptional-packages-classes-and-methods}, which explains why most feature changes touch them (\autoref{sec:change-history}).
+
+\paragraph{Land claims.} Players create claims with the \verb|/claim| command (\verb|ClaimCommand|), with the golden shovel (\verb|PlayerEventHandler#onPlayerInteract|), or automatically when placing their first chest (\verb|BlockEventHandler#onBlockPlace|). All three paths call \verb|DataStore#createClaim(...)|, which creates a \verb|Claim|, checks for overlaps with existing claims, fires the \verb|ClaimCreatedEvent|, and calls \verb|addClaim(...)|. \verb|addClaim(...)| calls \verb|saveClaim(...)|, which calls \verb|FlatFileDataStore#writeClaimToStorage(...)|; this is the path in \autoref{fig:debug-frames}. To protect a claim, the event handlers check every action. For example, \verb|BlockEventHandler#onBlockBreak| calls \verb|ProtectionHelper#checkPermission(...)|, which looks up the claim with \verb|DataStore#getClaimAt(...)| and calls \verb|Claim#checkPermission(...)| with \verb|ClaimPermission.Build|. If a denial message is returned, the handler cancels the event and sends the message to the player.
+
+\paragraph{Spam prevention.} \verb|PlayerEventHandler#onPlayerChat| passes every chat message to \verb|handlePlayerChat(...)|, which calls \verb|SpamDetector#AnalyzeMessage(...)|. The returned \verb|SpamAnalysisResult| tells whether the message should be muted, and whether the player should be warned or banned. A ban is executed by a \verb|PlayerKickBanTask|. Afterwards, \verb|onPlayerChat| checks the banned words, which \verb|DataStore#loadBannedWords()| provides, and the soft-mute list through \verb|DataStore#isSoftMuted(...)|. Whether spam detection is enabled, whether offenders are banned, and the warning and ban messages are read from the \verb|config_spam_*| fields of \verb|GriefPrevention|, while the detection thresholds are hard-coded in \verb|SpamDetector|.
+
+\paragraph{PvP and loot protection.} When a player attacks another player, \verb|EntityDamageHandler#onEntityDamageByEntityMonitor| sets \verb|lastPvpTimestamp| in the \verb|PlayerData| of both players. \verb|PlayerData#inPvpCombat()| compares this timestamp with \verb|config_pvp_combatTimeoutSeconds|, and the event handlers use it to block escaping from combat. For example, \verb|PlayerEventHandler#onPlayerQuit| kills players who log out during combat. When a player dies, \verb|EntityEventHandler#onEntityDeath| adds a \verb|PendingItemProtection| for each dropped item to a list in \verb|GriefPrevention|. \verb|onItemSpawn| then marks the spawned items with their owner, and \verb|protectLockedDrops(...)| prevents other players from picking them up until the owner runs \verb|/unlockdrops|, which sets \verb|PlayerData#dropsAreUnlocked|.
+
+\fussy
 
 \chapter{Problem Detection}
 
