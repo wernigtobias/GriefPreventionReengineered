@@ -427,11 +427,10 @@ The Dependency Inversion Principle (DIP) states that high-level domain logic sho
 Instead, both should depend on abstractions.
 
 In \GriefPrevention, the class \verb|PlayerData| models player-tied state and rules such as claim-block accounting, accrual limits, and PvP combat timeouts.
-Rather than receiving its dependencies through abstractions, it accesses the concrete \verb|GriefPrevention| plugin class through the static field \verb|GriefPrevention.instance|
-and reads configuration values and storage state directly from it.
+Rather than receiving its dependencies through abstractions, it accesses the concrete \verb|GriefPrevention| plugin class directly via the static field \verb|GriefPrevention.instance| (10~accesses across four of its 13~methods) to read configuration values, server APIs, and storage state.
 
 In \verb|loadDataFromSecondaryStorage()|, \verb|PlayerData| loads stored player data through \break\verb|GriefPrevention.instance.dataStore| and checks settings such as \verb|config_claims_initialBlocks|.
-In \verb|getClaims()|, it bypasses the public methods of \verb|DataStore| and directly iterates over and modifies its internal \verb|claims| list and \verb|claimIDMap| to remove inactive claims:
+Even though \verb|DataStore| is an abstract class, \verb|PlayerData| fetches it through the concrete plugin singleton, and \verb|getClaims()| directly iterates over and modifies its internal \verb|claims| list and \verb|claimIDMap| instead of depending on a storage abstraction:
 
 \begin{lstlisting}[language=Java]
 // PlayerData.java, lines 220-223
