@@ -417,6 +417,7 @@ The enum is tiny, but CodeCharta (\autoref{fig:codecharta-claimpermission}) show
 It has a temporal coupling of 78\% with \verb|Claim.java| and \verb|GriefPrevention.java|.
 Unlike the \verb|DataStore| case, the git log shows that this coupling is real.
 Real permission changes, like renaming \verb|/permissiontrust| to \verb|/managetrust|, had to edit \verb|Claim.java| or \verb|GriefPrevention.java| in the same commit.
+The same happened when \verb|ClaimPermission.Inventory| was renamed to \verb|Container| (\#2551), which changed the enum, \verb|Claim.java|, and \verb|GriefPrevention.java| together, and when the \verb|Manage| level was made part of the permission hierarchy (\#2507), which also required changes to the command code in \verb|GriefPrevention.java|.
 \emph{Find Usages} in IntelliJ IDEA (\autoref{fig:intellij-claimpermission}) shows the same picture: the enum is used 123 times all over the code.
 
 \begin{figure}[ht]
