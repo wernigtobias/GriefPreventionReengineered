@@ -56,7 +56,7 @@ The documentation is concise, uses no complex grammar structures, and up-to-date
 
 We analyzed the project with SonarQube\footnote{\url{https://www.sonarsource.com/products/sonarqube/}}, a codebase-wide static analysis tool. It provided the codebase health metrics, as we show in \autoref{fig:sonar-server}. The reliability metric reports 6 issues, which implies possible bugs, thus the grade E. There is 1 maintainability issue. The duplication of the source code is at 2.4\% of lines, which is low. The codebase is rather healthy.
 
-Unfortunately, SonarQube failed to analyze the test coverage. The inability to find tests was verified by us for five Java projects. We externally checked the test coverage with JaCoCo, a test code coverage library\footnote{\url{https://www.eclemma.org/jacoco/}}.
+Unfortunately, SonarQube failed to analyze the test coverage. We externally checked the test coverage with JaCoCo, a test code coverage library\footnote{\url{https://www.eclemma.org/jacoco/}}.
 
 The project contains tests. There are only 9 test files. Notably, one test file \verb|Tests.java| does not follow the test class naming conventions and contains test cases for two different classes. Other test files follow the FIRST principles coined by \cite{martin2009clean}; however, the tests use mocks to replace the server requests. Even though it makes the tests hermetic, the fidelity gets reduced, as explained by \cite{Wright2020}.
 
