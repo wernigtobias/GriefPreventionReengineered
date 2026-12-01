@@ -186,11 +186,7 @@ Both observations indicate architectural decay: the changes concentrate in a few
 
 \section{Mock Installation}\label{sec:mock-installation}
 
-The project is a Minecraft server plugin. The build system used is Maven. The project uses the classic Maven archetype with \verb*|src| folder. To obtain the JAR, we invoked the Maven \emph{package} lifecycle command, which compiled Java classes, executed tests, and bundled the project in a JAR. The command completed without errors:
-
-\begin{lstlisting}
-mvn package
-\end{lstlisting}
+The project is a Minecraft server plugin. The build system used is Maven. The project uses the classic Maven archetype with \verb*|src| folder. To obtain the JAR, we invoked the Maven \emph{package} lifecycle command, which compiled Java classes, executed tests, and bundled the project in a JAR. The command \verb|mvn package| completed without errors.
 
 To run the plugin, we needed a Minecraft server. For development purposes, we scaffolded an end-to-end test environment using Testcontainers and Mineflayer\footnote{\url{https://github.com/prismarinejs/mineflayer}}, a JavaScript library to create Minecraft bots.
 
