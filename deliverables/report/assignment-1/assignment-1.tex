@@ -50,18 +50,7 @@ The authors claim that the plugin works on the server side without maintenance r
 
 To analyze the codebase, we cloned the source code from the GitHub repository\footref{fn:github}. To understand the size of the project, we used lines of code (LoC) as the basic metric to measure the feasibility of understanding the high-level architecture of the project, its shortcomings, and possibilities of a subsequent reengineering.
 
-We used \verb|cloc|, a CLI utility, to output the LoC metric. The project contains \verb|src| folder. There are no other folders. We used the following command to analyze the LoC.
-
-\begin{lstlisting}
-> cloc src/main
-Language  Files  Blank  Comment  Code
-Java      82     2701   3804     13033
-YAML      1      0      0        297
-Text      1      18     0        19
-SUM       84     2719   3804     13349
-\end{lstlisting}
-
-The project uses Java as the only programming language. One YAML file and one plain text file are the configuration files. There are 82~Java files that amount to 13033~LoC across 105~classes including nested classes, as reported by \inCode. Some of the code contains comments (3804~lines).
+We used \verb|cloc|, a CLI utility, on \verb|src/main| to output the LoC metric. The project uses Java as the only programming language. One YAML file and one plain text file are the configuration files. There are 82~Java files that amount to 13033~LoC across 105~classes including nested classes, as reported by \inCode. Some of the code contains comments (3804~lines).
 
 The documentation is concise, uses no complex grammar structures, and up-to-date. It successfully captures the state of the project and helps to understand the source code. The documentation includes Javadoc and inline comments. 35\% of classes contain no documentation.
 
@@ -77,22 +66,7 @@ To assess the cyclomatic complexity (CC) of methods, we used DesigniteJava\footn
 
 To analyze the coupling between classes, we used Emerge\footnote{\url{https://github.com/glato/emerge}}. The tool produced a basic output similar to X-Ray\footnote{\url{https://marketplace.eclipse.org/content/x-ray-software-visualization}} in \autoref{fig:class-dependency-graph}. Although Emerge provided few details, we got an overall state of the class coupling. The diagram resembles a multilevel star, which is a good sign of few coupling points. Additionally, the heatmap mode helped us to find the candidates of exceptional entities, which we discuss in \autoref{sec:exceptional-packages-classes-and-methods}. The metrics include LoC and Number of Methods (NoM).
 
-
-To get a quick overview on the package structure, we used \verb*|tree| to output all packages. The \verb*|-d| flag outputs only directories.
-
-\begin{lstlisting}
-> tree -d
-.
-|-- com
-|   `-- griefprevention
-|       |-- commands
-|       |-- events
-// ...
-
-18 directories
-\end{lstlisting}
-
-Notably, the project uses two package namespaces. The reason is that the original maintainer used the \OldNamespace namespace, while the new maintainers created a fork and placed the new code in \NewNamespace. Two namespaces coexist for backward compatibility purposes but should introduce no complexities during the reengineering. Overall, the architecture is clear.
+The source code is organized in 18~package directories. Notably, the project uses two package namespaces. The reason is that the original maintainer used the \OldNamespace namespace, while the new maintainers created a fork and placed the new code in \NewNamespace. Two namespaces coexist for backward compatibility purposes but should introduce no complexities during the reengineering. Overall, the architecture is clear.
 
 We consider a reengineering feasible: the project is small (13033~LoC), it builds with Maven and runs in our end-to-end test environment (\autoref{sec:mock-installation}), and its problems are concentrated in a few classes (\autoref{sec:exceptional-packages-classes-and-methods}). The main risk is the low test coverage of 7\%, so tests need to be added before larger refactorings.
 
