@@ -477,7 +477,7 @@ It contains multiple overlapping cycles, notably:
 \end{figure}
 
 \begin{itemize}
-    \item \emph{Core and visualization cycle:} \verb|PlayerData| holds a \verb|BoundaryVisualization| field, and classes such as \verb|DataStore| and \verb|BlockEventHandler| invoke \verb|BoundaryVisualization.visualizeClaim(...)|. In return, \verb|BoundaryVisualization| accesses \verb|GriefPrevention.instance| for scheduling, logging, and data lookup, and \verb|Boundary| references \verb|Claim|.
+    \item \emph{Core and visualization cycle:} \verb|PlayerData| holds a \verb|BoundaryVisualization| field, and classes such as \verb|DataStore| and \verb|BlockEventHandler| invoke \break\verb|BoundaryVisualization.visualizeClaim(...)|. In return, \verb|BoundaryVisualization| accesses \verb|GriefPrevention.instance| for scheduling, logging, and data lookup, and \verb|Boundary| references \verb|Claim|.
 
     \item \emph{Visualization, events, and implementation cycle:} \verb|BoundaryVisualization| dispatches \verb|BoundaryVisualizationEvent|, whose static \verb|DEFAULT_PROVIDER| field directly instantiates \verb|AntiCheatCompatVisualization| and \verb|FakeBlockVisualization| while also reading \verb|GriefPrevention.instance|. Both concrete implementations inherit from \verb|BoundaryVisualization| via \verb|BlockBoundaryVisualization|, closing the cycle.
 \end{itemize}
