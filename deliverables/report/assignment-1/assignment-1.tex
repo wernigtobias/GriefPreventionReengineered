@@ -420,13 +420,6 @@ Real permission changes, like renaming \verb|/permissiontrust| to \verb|/managet
 The same happened when \verb|ClaimPermission.Inventory| was renamed to \verb|Container| (\#2551), which changed the enum, \verb|Claim.java|, and \verb|GriefPrevention.java| together, and when the \verb|Manage| level was made part of the permission hierarchy (\#2507), which also required changes to the command code in \verb|GriefPrevention.java|.
 \emph{Find Usages} in IntelliJ IDEA (\autoref{fig:intellij-claimpermission}) shows the same picture: the enum is used 123 times all over the code.
 
-\begin{figure}[ht]
-\centering
-\includegraphics[width=0.85\linewidth]{figures/intellij-claimpermission}
-\caption{IntelliJ IDEA \emph{Find Usages} for \texttt{ClaimPermission}, showing 123 usages and 81 direct static member accesses across packages}
-\label{fig:intellij-claimpermission}
-\end{figure}
-
 Because of this, a new trust level (for example a separate redstone permission) cannot be added by extension.
 We would have to change several places in different files:
 
@@ -611,6 +604,13 @@ Most of the violations meet in the same few classes: \verb|GriefPrevention|, \ve
 \end{figure}
 
 \chapter{Additional Analysis Figures}\label{sec:additional-analysis-figures}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.85\linewidth]{figures/intellij-claimpermission}
+\caption{IntelliJ IDEA \emph{Find Usages} for \texttt{ClaimPermission}, showing 123 usages and 81 direct static member accesses across packages}
+\label{fig:intellij-claimpermission}
+\end{figure}
 
 \begin{figure}[ht]
 \centering
