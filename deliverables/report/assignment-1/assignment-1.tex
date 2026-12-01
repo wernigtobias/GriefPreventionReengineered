@@ -133,7 +133,7 @@ Notably, the project uses two package namespaces. The reason is that the origina
 
 We used the capabilities of \inCode\footnote{\url{https://intooitus.com/products/incode/}} to assess the inheritance map, which is shown in \autoref{fig:inheritance}. There are 8~inheritance trees: 7~trees have depth of 1~children; 1~tree has depth of 3~children. The tree with 7~implementations has the children of the \verb*|ClaimEvent| abstract class. It is common for applications to have distinct event classes. There are 3 interfaces, which is appropriate for the size of the project of 82~classes.
 
-However, the preliminary analysis showed that there are 16 classes with design flaws.
+However, the inheritance map already highlights 16 classes with design flaws on class or method level; we discuss the 9 classes with class-level flaws in \autoref{sec:exceptional-packages-classes-and-methods}.
 
 \begin{figure}
 \centering
