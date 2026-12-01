@@ -254,7 +254,6 @@ The Single Responsibility Principle (SRP) says that a class should have only one
 Martin later explained it in a different way: a module should be responsible to one, and only one, actor~\cite{Martin17a}.
 An actor is a group of people who ask for changes in the code, for example server admins or players.
 So the question is not whether a class does only one thing, but how many different groups want to change it.
-SRP is the class-level version of separation of concerns.
 
 The main class \verb|GriefPrevention| extends Bukkit's \verb|JavaPlugin|.
 It should only start the plugin, shut it down, and connect the other parts.
