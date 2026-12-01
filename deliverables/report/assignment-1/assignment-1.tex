@@ -485,7 +485,52 @@ It contains multiple overlapping cycles, notably:
 
 Although the \NewNamespace namespace was introduced to separate newer features from the legacy code, these cycles couple all four packages together so none of them can be built or tested on its own.
 
-- [ ] 1 duplication / DRY.
+\section{DRY Violation}\label{sec:dry-violation}
+
+The Don't Repeat Yourself (DRY) principle states that a single piece of logic or domain knowledge should live in one place in the codebase rather than being copied across multiple locations.
+
+In \verb|PlayerEventHandler#onPlayerInteract|, the same claim-protection check (retrieving \break\verb|PlayerData|, looking up the \verb|Claim| at the clicked block, checking a \verb|ClaimPermission|, cancelling the event, and, except for turtle eggs, sending a denial message) is copied across eight branches: turtle eggs, containers, doors and beds, buttons and levers, cakes, redstone and decoration blocks, boats, and minecarts.
+The same sequence also appears in \verb|onTakeBook|.
+
+The method already calls \verb|ProtectionHelper.checkPermission(...)| for build actions, but that helper also blocks actions in unclaimed wilderness.
+The eight branches above allow unclaimed interactions, so they repeat the claim-only check inline instead.
+Because the code is repeated, the branches are no longer consistent: the first five update \verb|playerData.lastClaim = claim|, while the last three skip it.
+Several branches also contain redundant \verb|if (playerData == null)| checks in mutually exclusive branches, as shown below:
+
+\begin{lstlisting}[language=Java]
+// PlayerEventHandler.java, lines 1613-1626 (doors, beds, gates)
+if (playerData == null) playerData = this.dataStore.getPlayerData(player.getUniqueId());
+Claim claim = this.dataStore.getClaimAt(clickedBlock.getLocation(), false, playerData.lastClaim);
+if (claim != null)
+{
+    playerData.lastClaim = claim;
+
+    Supplier<String> noAccessReason = claim.checkPermission(player, ClaimPermission.Access, event);
+    if (noAccessReason != null)
+    {
+        event.setCancelled(true);
+        GriefPrevention.sendMessage(player, TextMode.Err, noAccessReason.get());
+        return;
+    }
+}
+
+// PlayerEventHandler.java, lines 1681-1692 (redstone and decor - omits lastClaim update)
+if (playerData == null) playerData = this.dataStore.getPlayerData(player.getUniqueId());
+Claim claim = this.dataStore.getClaimAt(clickedBlock.getLocation(), false, playerData.lastClaim);
+if (claim != null)
+{
+    Supplier<String> noBuildReason = claim.checkPermission(player, ClaimPermission.Build, event);
+    if (noBuildReason != null)
+    {
+        event.setCancelled(true);
+        GriefPrevention.sendMessage(player, TextMode.Err, noBuildReason.get());
+        return;
+    }
+}
+\end{lstlisting}
+
+Whenever permission checks or denial handling need to change, every copy must be updated manually, which makes inconsistencies like the missing cache update easy to introduce.
+
 - [ ] Others.
 
 % ==============================================
