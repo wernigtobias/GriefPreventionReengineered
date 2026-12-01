@@ -1,6 +1,11 @@
 % !TeX program = lualatex
 \documentclass[]{assignment-1}
 
+% Place figures on float-only pages at the top instead of centering them vertically
+\makeatletter
+\setlength{\@fptop}{0pt}
+\makeatother
+
 \newcommand{\GriefPrevention}{\textsc{GriefPrevention}\xspace}
 \newcommand{\License}{GNU~General Public License~v3.0\xspace}
 \newcommand{\OldNamespace}{\texttt{me\-.ryanhamshire\-.GriefPrevention}\xspace}
@@ -607,13 +612,6 @@ Most of the violations meet in the same few classes: \verb|GriefPrevention|, \ve
 
 \begin{figure}[ht]
 \centering
-\includegraphics[width=0.85\linewidth]{figures/intellij-claimpermission}
-\caption{IntelliJ IDEA \emph{Find Usages} for \texttt{ClaimPermission}, showing 123 usages and 81 direct static member accesses across packages}
-\label{fig:intellij-claimpermission}
-\end{figure}
-
-\begin{figure}[ht]
-\centering
 \includegraphics[width=1\linewidth]{figures/sonar-server}
 \caption{SonarQube codebase health overview report}
 \label{fig:sonar-server}
@@ -666,6 +664,13 @@ Most of the violations meet in the same few classes: \verb|GriefPrevention|, \ve
 \includegraphics[width=0.7\linewidth]{figures/inheritance}
 \caption{Class inheritance map}
 \label{fig:inheritance}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.85\linewidth]{figures/intellij-claimpermission}
+\caption{IntelliJ IDEA \emph{Find Usages} for \texttt{ClaimPermission}, showing 123 usages and 81 direct static member accesses across packages}
+\label{fig:intellij-claimpermission}
 \end{figure}
 
 % DO NOT TOUCH
