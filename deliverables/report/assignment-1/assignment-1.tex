@@ -421,7 +421,7 @@ In \verb|Claim.getPermissions()|, the final \verb|else| branch silently treats a
 If a developer adds a new enum value and forgets to update \verb|getPermissions()|, the code still compiles and silently saves the wrong trust level.
 Returning a \verb|Map<ClaimPermission, List<String>>| instead of four separate lists, storing per-level details (YAML key, chat color, command name, label) directly on the enum, and replacing the \verb|ordinal()| check with an explicit grants relationship would allow new trust levels to be added in one place.
 
-\section{DIP Violation}\label{sec:dip-violation}
+\section{DIP Violation: Direct Singleton Dependencies in \texttt{PlayerData}}\label{sec:dip-violation}
 
 The Dependency Inversion Principle (DIP) states that high-level domain logic should not depend directly on concrete low-level classes.
 Instead, both should depend on abstractions.
@@ -463,7 +463,7 @@ The \verb|Claim| class also accesses \verb|GriefPrevention.instance.dataStore| f
 Because these dependencies are hidden behind a static concrete singleton, \verb|PlayerData| cannot be unit-tested in isolation without initializing the plugin and its data store.
 Changing how configuration or claim persistence is implemented also requires changes inside \verb|PlayerData|.
 
-\section{ADP Violation}\label{sec:adp-violation}
+\section{ADP Violation: Package Cycles with the Visualization Subsystem}\label{sec:adp-violation}
 
 The Acyclic Dependencies Principle (ADP) states that the package dependency graph must not contain cycles, so that packages can be understood, built, and tested independently.
 
@@ -485,7 +485,7 @@ It contains multiple overlapping cycles, notably:
 
 Although the \NewNamespace namespace was introduced to separate newer features from the legacy code, these cycles couple all four packages together so none of them can be built or tested on its own.
 
-\section{DRY Violation}\label{sec:dry-violation}
+\section{DRY Violation: Duplicated Claim Checks in \texttt{PlayerEventHandler}}\label{sec:dry-violation}
 
 The Don't Repeat Yourself (DRY) principle states that a single piece of logic or domain knowledge should live in one place in the codebase rather than being copied across multiple locations.
 
