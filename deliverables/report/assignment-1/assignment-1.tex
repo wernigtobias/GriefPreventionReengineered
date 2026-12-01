@@ -222,6 +222,19 @@ synchronized public CreateClaimResult createClaim(World world, int x1, int x2, i
 
 Methods related to \emph{Feature Envy} excessively use attributes of other classes. In this case, it is viable to apply the Information Expert pattern for reengineering.
 
+\section{Applying the Pattern \enquote{Speculate about Design}}\label{sec:speculate-about-design}
+
+Based on the documentation, the class names, and the package structure, we formed hypotheses about the intended design and checked them against the code:
+
+\begin{itemize}
+    \item We expected \verb|GriefPrevention| to only start and stop the plugin and to wire the other parts together. Instead, it also holds the configuration and handles most commands (\autoref{sec:srp-griefprevention}).
+    \item We expected \verb|DataStore| to be a pure storage layer with \verb|FlatFileDataStore| as one possible backend. Instead, it also handles messages, soft-mutes, banned words, and chat output (\autoref{sec:srp-datastore}).
+    \item We expected the domain classes \verb|Claim| and \verb|PlayerData| to be independent of the plugin. Instead, they access the plugin and its data store through the static \verb|GriefPrevention.instance| field (\autoref{sec:dip-violation}).
+    \item We expected the new \NewNamespace packages to be cleanly separated from the legacy code. Instead, they form dependency cycles with the old root package (\autoref{sec:adp-violation}).
+\end{itemize}
+
+The differences between our hypotheses and the code point directly to the design problems that we discuss in the Problem Detection chapter.
+
 \section{Change History}\label{sec:change-history}
 
 To find the classes that changed most frequently and the classes that changed together, we used the git log parser of CodeCharta\footnote{\url{https://codecharta.com/docs/parser/git-log}}, which we also use for the metrics in \autoref{sec:srp-griefprevention}. The analysis covers the full history of the original repository, from the first commit on 2012-03-29 to our baseline commit \verb|dfb0003| on 2026-11-05. \autoref{tab:change-frequency} lists the most frequently changed classes.
