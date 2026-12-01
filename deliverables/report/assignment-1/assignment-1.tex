@@ -552,6 +552,36 @@ if (claim != null)
 
 Whenever permission checks or denial handling need to change, every copy must be updated manually, which makes inconsistencies like the missing cache update easy to introduce.
 
+\section{Summary of the Detected Problems}\label{sec:problem-summary}
+
+\autoref{tab:problem-summary} summarizes the detected violations, the main evidence for each of them, and the refactoring that we suggest for the second assignment.
+
+\begin{table}[ht]
+    \centering
+    \caption{Summary of the detected design principle violations}
+    \label{tab:problem-summary}
+    \small
+    \begin{tabular}{|p{0.22\linewidth}|p{0.34\linewidth}|p{0.34\linewidth}|}
+        \hline
+        \raggedright Violation & \raggedright Main evidence & \raggedright Suggested refactoring \tabularnewline
+        \hline
+        \raggedright SRP: \texttt{Grief\-Prevention} & \raggedright God Class; 327 commits by 38 authors; config, 37 commands, logging, and moderation in one class & \raggedright Extract a configuration class and one command handler per command \tabularnewline
+        \hline
+        \raggedright SRP: \texttt{DataStore} & \raggedright God Class; 201 commits; storage mixed with messages, soft-mutes, word filter, and resize UI & \raggedright Extract message, soft-mute, banned-word, and claim-resize services \tabularnewline
+        \hline
+        \raggedright OCP: \texttt{Claim\-Permission} & \raggedright 78\% temporal coupling with \texttt{Claim} and \texttt{Grief\-Prevention}; a new trust level touches several files & \raggedright Store the details of each level in the enum and return one map from trust level to players \tabularnewline
+        \hline
+        \raggedright DIP: \texttt{PlayerData} & \raggedright 10 accesses to the \texttt{Grief\-Prevention} singleton; direct changes to \texttt{DataStore} internals & \raggedright Inject configuration and storage through abstractions \tabularnewline
+        \hline
+        \raggedright ADP: visualization packages & \raggedright Package cycles between the legacy root package and the new visualization packages & \raggedright Break the cycles with interfaces owned by the core package \tabularnewline
+        \hline
+        \raggedright DRY: \texttt{PlayerEvent\-Handler} & \raggedright Same claim check copied in eight branches, already inconsistent & \raggedright Extract one claim-only permission check \tabularnewline
+        \hline
+    \end{tabular}
+\end{table}
+
+Most of the violations meet in the same few classes: \verb|GriefPrevention|, \verb|DataStore|, and \verb|PlayerData| are the exceptional entities from \autoref{sec:exceptional-packages-classes-and-methods}, and \verb|GriefPrevention| and \verb|DataStore| are also among the most frequently changed classes (\autoref{sec:change-history}). Reengineering these classes first therefore promises the largest improvement in maintainability and testability.
+
 % ==============================================
 % Appendix
 % ==============================================
