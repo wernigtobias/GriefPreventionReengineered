@@ -283,8 +283,143 @@ Find out:
 
 \chapter{Problem Detection}
 
-- [ ] 2 SRP.
-- [ ] 1 OCP/LSP.
+\section{SRP Violation: \texttt{GriefPrevention} as a God Class}\label{sec:srp-griefprevention}
+
+The Single Responsibility Principle (SRP) states that a class should only have one job, meaning it should only have one reason to change.
+In \GriefPrevention, the main class \verb|GriefPrevention| (\verb|GriefPrevention.java|) extends Bukkit's \verb|JavaPlugin|.
+Its job should be to start the plugin, shut it down, and wire the other parts together.
+Instead, it is 2,828 lines long (2,065 real lines of code) and handles many unrelated tasks in the same file:
+
+\begin{itemize}
+    \item \emph{Plugin lifecycle:} \verb|onEnable()| (l.~260) and \verb|onDisable()| (l.~2494).
+    \item \emph{Configuration storage and loading:} 101 public mutable \verb|config_*| fields (l.~102--230) and \verb|loadConfig()| (l.~348--785, around 440 lines) that reads and writes \verb|config.yml|.
+    \item \emph{Command handling:} \verb|onCommand()| (l.~817--2119, around 1,300 lines) handles 37 different commands in one long \verb|if / else if| chain.
+    \item \emph{Logging and chat messages:} \verb|AddLogEntry(...)| (l.~240--257) and four \verb|sendMessage(...)| overloads (l.~2605--2649).
+    \item \emph{Player name and UUID cache:} \verb|resolvePlayerByName()| (l.~2363), \verb|lookupPlayerName()| (l.~2398--2492), and \verb|cacheUUIDNamePair()| (l.~2470).
+    \item \emph{World and PvP rule checks:} \verb|claimsEnabledForWorld()| (l.~2651), \verb|creativeRulesApply()| (l.~2658), \verb|pvpRulesApply()| (l.~2702), and \texttt{claimIsPvP\-SafeZone()} (l.~2751).
+    \item \emph{Moderation and portal rescue:} \verb|banPlayer()| (l.~2724), \verb|containsBlockedIP()| (l.~2683), \verb|ejectPlayer()| (l.~2567), and portal-trap rescue methods (l.~2759--2817).
+\end{itemize}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.9\linewidth]{figures/codecharta-griefprevention}
+\caption{CodeCharta metrics view highlighting \texttt{GriefPrevention.java} (area: real lines of code, height: complexity, color: number of commits, edges: dependencies)}
+\label{fig:codecharta-griefprevention}
+\end{figure}
+
+The CodeCharta view in \autoref{fig:codecharta-griefprevention} shows why this is a clear SRP violation.
+\verb|GriefPrevention.java| is the largest Java file in the project (2,065 real lines of code) and has a complexity of 393, with \verb|onCommand()| alone reaching a complexity of 217 across 952 real lines of code.
+More importantly for SRP, it was changed in 327 commits by 38 different authors and has 33 incoming and 30 outgoing dependencies.
+Because so many unrelated tasks live in this class, developers have to edit the same file whenever they add a config option, change a command, update ban handling, or adjust player name lookup.
+Other classes also access it directly through the static \texttt{GriefPrevention\-.instance} field, so edits here can easily break other parts of the plugin.
+Both \inCode (\autoref{fig:grief-prevention}) and Designite confirm this finding by flagging \verb|GriefPrevention| for \emph{God Class}, \emph{Insufficient Modularization}, and \emph{Deficient Encapsulation}.
+
+To fix this, the config fields and \verb|loadConfig()| should move into a dedicated configuration class, and each command should move into its own \verb|CommandHandler| subclass (similar to the existing \verb|ClaimCommand| registered in \verb|setUpCommands()| at l.~811).
+Logging, chat messaging, player name caching, and portal rescue can also be extracted into small helper classes, leaving \verb|GriefPrevention| focused on plugin setup.
+
+\section{SRP Violation: \texttt{DataStore} Mixing Storage and Other Tasks}\label{sec:srp-datastore}
+
+The second SRP violation is \verb|DataStore| (\verb|DataStore.java|, 1,352 lines).
+\verb|DataStore| is an abstract base class meant for saving and loading claims and player data, which is why it defines abstract hooks like \verb|writeClaimToStorage()|, \texttt{getPlayerData\-FromStorage()}, and \texttt{deleteClaim\-FromSecondaryStorage()}.
+However, its own header comment at line~61 describes it as a class that manages \enquote{all GriefPrevention data (except for config options)}, and in practice it takes on many jobs that have nothing to do with storage:
+
+\begin{itemize}
+    \item \emph{Claim and player persistence:} the intended storage methods (\verb|saveClaim()|, \verb|getPlayerData()|, \texttt{deleteClaim()}, and the abstract hooks).
+    \item \emph{Message localization:} \verb|loadMessages()| (l.~1252) and \verb|getMessage()| (l.~1295) read and write \verb|messages.yml|, replace color codes, and fill in \verb|{0}| placeholders.
+    \item \emph{Soft-mute moderation:} \verb|loadSoftMutes()| (l.~162), \verb|toggleSoftMute()| (l.~239), \texttt{isSoftMuted()} (l.~249), and \texttt{saveSoftMutes()} (l.~260) manage a separate \verb|softMute.txt| file.
+    \item \emph{Chat word filter:} \verb|loadBannedWords()| (l.~213) loads banned words and contains a hard-coded default list.
+    \item \emph{Spatial lookup index:} \verb|chunksToClaimsMap|, \verb|getChunkClaims()| (l.~702), and \texttt{getChunk\-Hash()} (l.~729) map world chunks to claims.
+    \item \emph{Claim resize rules and UI:} \verb|resizeClaimWithChecks()| (l.~1076--1233) checks claim block balances and minimum sizes, sends chat feedback, and triggers \texttt{BoundaryVisualization\-.visualizeClaim(...)} (l.~1199 and l.~1226). \texttt{tryAdvertise\-AdminAlternatives()} (l.~1236) also picks chat hints based on player permissions.
+    \item \emph{Location formatting:} \verb|locationToString()| (l.~452) and \verb|locationFromString()| (l.~466).
+\end{itemize}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.9\linewidth]{figures/codecharta-datastore}
+\caption{CodeCharta metrics view highlighting \texttt{DataStore.java} (area: real lines of code, height: complexity, color: number of commits, edges: dependencies)}
+\label{fig:codecharta-datastore}
+\end{figure}
+
+In CodeCharta (\autoref{fig:codecharta-datastore}), \verb|DataStore.java| appears as another large, frequently edited hotspot right next to \verb|GriefPrevention.java|.
+It has 970 real lines of code, 57 methods (19 of them long methods), a complexity of 209, 19 incoming dependencies, and 16 outgoing dependencies.
+Across the project's history it was edited in 201 commits by 24 authors, making it the third most changed file in the repository.
+Its git coupling in CodeCharta also shows that it changes together with unrelated moderation classes such as \verb|SpamDetector.java| (83\%) and \verb|PlayerKickBanEvent.java| (83\%).
+
+This breaks SRP because changing message files, chat filtering, soft-mutes, or claim resize visuals all force changes in the storage class.
+It also breaks the idea of making \verb|DataStore| abstract: any alternative backend, such as a SQL database implementation, would inherit file-based soft-mute handling, \verb|messages.yml| parsing, and chat UI logic that do not belong in a storage layer.
+\inCode (\autoref{fig:data-store}) and Designite report the same issues (\emph{God Class}, \emph{Insufficient Modularization}, and \emph{Deficient Encapsulation}).
+Splitting \verb|DataStore| into a \verb|MessageService|, \verb|SoftMuteRepository|, \verb|BannedWordsProvider|, \verb|ClaimSpatialIndex|, and \verb|ClaimResizeService| would leave \verb|DataStore| with only claim and player persistence.
+
+\section{OCP Violation: Hard-Coded Trust Levels in \texttt{ClaimPermission}}\label{sec:ocp-claimpermission}
+
+The Open/Closed Principle (OCP) states that code should be open for extension, so new behavior can be added, while staying closed for modification of existing code.
+In \GriefPrevention, \verb|ClaimPermission| (\verb|ClaimPermission.java|) is an enum that lists the claim trust levels (\verb|Edit|, \verb|Manage|, \verb|Build|, \verb|Container|, and \verb|Access|).
+However, almost all logic tied to those levels is hard-coded in other classes instead of being defined on the enum itself:
+
+\begin{lstlisting}[language=Java]
+// ClaimPermission.java, lines 72-76
+public boolean isGrantedBy(ClaimPermission other)
+{
+    // This uses declaration order to compare! If trust levels are reordered this method must be rewritten.
+    return other != null && other.ordinal() <= this.ordinal();
+}
+
+// Claim.java, lines 487-509
+public void getPermissions(ArrayList<String> builders,
+        ArrayList<String> containers, ArrayList<String> accessors,
+        ArrayList<String> managers)
+{
+    for (Map.Entry<String, ClaimPermission> entry
+            : this.playerIDToClaimPermissionMap.entrySet())
+    {
+        if (entry.getValue() == ClaimPermission.Build)
+            builders.add(entry.getKey());
+        else if (entry.getValue() == ClaimPermission.Container)
+            containers.add(entry.getKey());
+        else if (entry.getValue() == ClaimPermission.Manage)
+            managers.add(entry.getKey());
+        else
+            accessors.add(entry.getKey());
+    }
+}
+\end{lstlisting}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.9\linewidth]{figures/codecharta-claimpermission}
+\caption{CodeCharta dependency view showing temporal coupling from \texttt{ClaimPermission.java} to \texttt{Claim.java} and \texttt{GriefPrevention.java}}
+\label{fig:codecharta-claimpermission}
+\end{figure}
+
+CodeCharta (\autoref{fig:codecharta-claimpermission}) makes this coupling visible even though \verb|ClaimPermission.java| itself is very small (only 22 real lines of code and complexity~4).
+Despite its tiny size, 12 other files depend on it, and commits that touch \verb|ClaimPermission.java| touch a median of 11 other files at the same time.
+In particular, CodeCharta measures 78\% temporal coupling between \verb|ClaimPermission.java| and both \verb|Claim.java| and \verb|GriefPrevention.java|, shown by the two coupling arrows in \autoref{fig:codecharta-claimpermission}.
+This means almost every change to permissions forced edits in those other files as well.
+
+Running \emph{Find Usages} on \verb|ClaimPermission| in IntelliJ IDEA (\autoref{fig:intellij-claimpermission}) shows the same spread across the codebase: 123 total usages, including 81 direct static enum accesses spread across multiple handlers and both package namespaces.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.85\linewidth]{figures/intellij-claimpermission}
+\caption{IntelliJ IDEA \emph{Find Usages} for \texttt{ClaimPermission}, showing 123 usages and 81 direct static member accesses across packages}
+\label{fig:intellij-claimpermission}
+\end{figure}
+
+Adding a single new trust level (for example, a separate redstone permission) is therefore not possible by extension. It requires modifying at least six places across four files:
+
+\begin{enumerate}
+    \item \verb|ClaimPermission.java| (l.~72--76): the new constant must be placed in the exact right position for \verb|ordinal()| to work, or \verb|isGrantedBy()| must be rewritten as its own comment warns.
+    \item \verb|Claim.getPermissions(...)| (l.~487--508): needs a fifth output list parameter, which breaks every caller.
+    \item Both \verb|Claim| constructors (l.~114 and l.~170): need a fifth \verb|List<String>| argument; the constructor at l.~170 is public API, so external add-ons break too.
+    \item \verb|FlatFileDataStore.java| (l.~211--217 and l.~244--253): needs a new YAML key for both reading and writing claims.
+    \item \verb|GriefPrevention.java| (\verb|/trustlist|, l.~1107--1185): needs a new color line and legend entry.
+    \item \verb|GriefPrevention.java| (\verb|onCommand|, l.~1364--1394): needs a new \verb|else if| branch for the new trust command.
+\end{enumerate}
+
+This setup is also easy to get wrong.
+In \verb|Claim.getPermissions()|, the final \verb|else| branch silently treats any unknown permission as \verb|Access|.
+If a developer adds a new enum value and forgets to update \verb|getPermissions()|, the code still compiles and silently saves the wrong trust level.
+Returning a \verb|Map<ClaimPermission, List<String>>| instead of four separate lists, storing per-level details (YAML key, chat color, command name, label) directly on the enum, and replacing the \verb|ordinal()| check with an explicit grants relationship would allow new trust levels to be added in one place.
 
 \section{DIP Violation}\label{sec:dip-violation}
 
