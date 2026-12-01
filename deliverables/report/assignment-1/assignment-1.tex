@@ -134,11 +134,7 @@ The \emph{Data Clump} code smell describes the high amount of method parameter l
 private void verify(int x1, int y1, int z1, int x2, int y2, int z2)
 \end{lstlisting}
 
-Another example found in class \verb*|DataStore| is similar, where we need to use \verb*|IntVector| and introduce the Parameter Object Pattern:
-
-\begin{lstlisting}
-synchronized public CreateClaimResult createClaim(World world, int x1, int x2, int y1, int y2, int z1, int z2, UUID ownerID, Claim parent, Long id, Player creatingPlayer)
-\end{lstlisting}
+\verb*|DataStore#createClaim| has the same problem with six raw coordinates among its eleven parameters, where \verb*|IntVector| and the Parameter Object Pattern would help as well.
 
 Methods related to \emph{Feature Envy} excessively use attributes of other classes. In this case, it is viable to apply the Information Expert pattern for reengineering.
 
