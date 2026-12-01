@@ -78,20 +78,13 @@ Unfortunately, SonarQube failed to analyze the test coverage. The inability to f
 
 The project contains tests. There are only 9 test files. Notably, one test file \verb|Tests.java| does not follow the test class naming conventions and contains test cases for two different classes. Other test files follow the FIRST principles coined by \cite{martin2009clean}; however, the tests use mocks to replace the server requests. Even though it makes the tests hermetic, the fidelity gets reduced, as explained by \cite{Wright2020}.
 
-We used JaCoCo, to get detailed insights about the project coverage. The report is presented in \autoref{fig:jacoco}. The overall coverage is 8\% by conditions and 6\% by code branches. To compare different tools, we used IntelliJ IDEA\footnote{\url{https://www.jetbrains.com/idea/}} to load the JaCoCo report file \verb|jacoco.exec| into the IDE. The results obtained show that 15\% of classes have at least one test case with the overall line coverage of 7\%.
+We used JaCoCo, to get detailed insights about the project coverage. The report is presented in \autoref{fig:jacoco}. The overall coverage is 8\% by conditions and 6\% by code branches. To compare different tools, we used IntelliJ IDEA\footnote{\url{https://www.jetbrains.com/idea/}} to load the JaCoCo report file \verb|jacoco.exec| into the IDE. The results obtained show that 15\% of classes have at least one test case with the overall line coverage of 7\% (\autoref{fig:intellij-coverage}).
 
 \begin{figure}
 \centering
 \includegraphics[width=15cm]{figures/JaCoCo}
 \caption{JaCoCo test coverage report}
 \label{fig:jacoco}
-\end{figure}
-
-\begin{figure}
-\centering
-\includegraphics[width=8cm]{"figures/IntelliJ coverage"}
-\caption{IntelliJ code coverage report}
-\label{fig:intellij-coverage}
 \end{figure}
 
 To assess the cyclomatic complexity (CC) of methods, we used DesigniteJava\footnote{\url{https://github.com/tushartushar/DesigniteJava}} CLI. We present the results in \autoref{fig:cc}. 69\% of the methods have the minimal CC of 1 or 2. 3\% of the methods have CC greater than 12. The total CC is low.
@@ -104,13 +97,6 @@ To assess the cyclomatic complexity (CC) of methods, we used DesigniteJava\footn
 \end{figure}
 
 To analyze the coupling between classes, we used Emerge\footnote{\url{https://github.com/glato/emerge}}. The tool produced a basic output similar to X-Ray\footnote{\url{https://marketplace.eclipse.org/content/x-ray-software-visualization}} in \autoref{fig:class-dependency-graph}. Although Emerge provided few details, we got an overall state of the class coupling. The diagram resembles a multilevel star, which is a good sign of few coupling points. Additionally, the heatmap mode helped us to find the candidates of exceptional entities, which we discuss in \autoref{sec:exceptional-packages-classes-and-methods}. The metrics include LoC and Number of Methods (NoM).
-
-\begin{figure}
-\centering
-\includegraphics[width=0.7\linewidth]{figures/emerge}
-\caption{Class dependency graph}
-\label{fig:class-dependency-graph}
-\end{figure}
 
 
 To get a quick overview on the package structure, we used \verb*|tree| to output all packages. The \verb*|-d| flag outputs only directories.
@@ -129,18 +115,13 @@ To get a quick overview on the package structure, we used \verb*|tree| to output
 
 Notably, the project uses two package namespaces. The reason is that the original maintainer used the \OldNamespace namespace, while the new maintainers created a fork and placed the new code in \NewNamespace. Two namespaces coexist for backward compatibility purposes but should introduce no complexities during the reengineering. Overall, the architecture is clear.
 
+We consider a reengineering feasible: the project is small (13033~LoC), it builds with Maven and runs in our end-to-end test environment (\autoref{sec:mock-installation}), and its problems are concentrated in a few classes (\autoref{sec:exceptional-packages-classes-and-methods}). The main risk is the low test coverage of 7\%, so tests need to be added before larger refactorings.
+
 \subsection{Inheritance Structure}
 
 We used the capabilities of \inCode\footnote{\url{https://intooitus.com/products/incode/}} to assess the inheritance map, which is shown in \autoref{fig:inheritance}. There are 8~inheritance trees: 7~trees have depth of 1~children; 1~tree has depth of 3~children. The tree with 7~implementations has the children of the \verb*|ClaimEvent| abstract class. It is common for applications to have distinct event classes. There are 3 interfaces, which is appropriate for the size of the project of 82~classes.
 
 However, the inheritance map already highlights 16 classes with design flaws on class or method level; we discuss the 9 classes with class-level flaws in \autoref{sec:exceptional-packages-classes-and-methods}.
-
-\begin{figure}
-\centering
-\includegraphics[width=0.7\linewidth]{figures/inheritance}
-\caption{Class inheritance map}
-\label{fig:inheritance}
-\end{figure}
 
 \section{Key Source Code Entities}\label{sec:key-source-code-entities}
 
@@ -672,6 +653,29 @@ Whenever permission checks or denial handling need to change, every copy must be
 \includegraphics[width=0.8\linewidth]{figures/data-store}
 \caption{The analysis results of \texttt{DataStore}}
 \label{fig:data-store}
+\end{figure}
+
+\chapter{Additional Analysis Figures}\label{sec:additional-analysis-figures}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=8cm]{"figures/IntelliJ coverage"}
+\caption{IntelliJ code coverage report}
+\label{fig:intellij-coverage}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.7\linewidth]{figures/emerge}
+\caption{Class dependency graph}
+\label{fig:class-dependency-graph}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.7\linewidth]{figures/inheritance}
+\caption{Class inheritance map}
+\label{fig:inheritance}
 \end{figure}
 
 % DO NOT TOUCH
