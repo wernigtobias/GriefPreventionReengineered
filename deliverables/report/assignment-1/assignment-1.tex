@@ -283,7 +283,7 @@ We~verified that the plugin required no configuration, as suggested by the docum
 
 \section{Applying the pattern \enquote{Step through the Execution}}
 
-To study the interfactions of features implemented, we analyzed the program execution. We used IntelliJ IDEA to connect to a remote JVM. We exposed two ports in the Minecraft server container: the server connection port, and the JVM debug port. We ran the smoke test, as explained in \autoref{sec:mock-installation}, with line-by-line execution.
+To study the interactions of features implemented, we analyzed the program execution. We used IntelliJ IDEA to connect to a remote JVM. We exposed two ports in the Minecraft server container: the server connection port, and the JVM debug port. We ran the smoke test, as explained in \autoref{sec:mock-installation}, with line-by-line execution.
 
 \verb*|GriefPrevention| class registers commands on the server startup. The Bukkit plugin API that \GriefPrevention implements invokes the commands on request. Only the \verb|/claim| command was extracted into its own \verb*|ClaimCommand| class; all other commands are still handled in \verb|GriefPrevention#onCommand|, as we discuss in \autoref{sec:srp-griefprevention}. We show an example of the debugger stack frames in \autoref{fig:debug-frames}, which follows the \emph{claims} save workflow to the filesystem.
 
