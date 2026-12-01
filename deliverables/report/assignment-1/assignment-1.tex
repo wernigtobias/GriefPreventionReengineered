@@ -545,11 +545,12 @@ if (claim != null)
 
 Whenever permission checks or denial handling need to change, every copy must be updated manually, which makes inconsistencies like the missing cache update easy to introduce.
 
+\clearpage
 \section{Summary of the Detected Problems}\label{sec:problem-summary}
 
 \autoref{tab:problem-summary} summarizes the detected violations, the main evidence for each of them, and the refactoring that we suggest for the second assignment.
 
-\begin{table}[ht]
+\begin{table}[H]
     \centering
     \caption{Summary of the detected design principle violations}
     \label{tab:problem-summary}
@@ -582,21 +583,21 @@ Most of the violations meet in the same few classes: \verb|GriefPrevention|, \ve
 \appendix
 \chapter{Class Analysis Results}\label{sec:class-analysis-results}
 
-\begin{figure}
+\begin{figure}[ht]
 \centering
 \includegraphics[width=0.7\linewidth]{figures/grief-prevention}
 \caption{The analysis results of \texttt{GriefPrevention}}
 \label{fig:grief-prevention}
 \end{figure}
 
-\begin{figure}
+\begin{figure}[ht]
 \centering
 \includegraphics[width=0.8\linewidth]{figures/player-data}
 \caption{The analysis results of \texttt{PlayerData}}
 \label{fig:player-data}
 \end{figure}
 
-\begin{figure}
+\begin{figure}[ht]
 \centering
 \includegraphics[width=0.8\linewidth]{figures/data-store}
 \caption{The analysis results of \texttt{DataStore}}
