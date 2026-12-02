@@ -1,0 +1,32 @@
+.slidev-layout {
+  color: #1e293b;
+}
+
+.slidev-layout h1 {
+  color: #0f172a;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.slidev-layout.cover h1 {
+  color: #497284;
+}
+
+.slidev-layout.default h1 {
+  font-size: 2rem;
+  margin-bottom: 1.5rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 2px solid #e2e8f0;
+}
+
+.slidev-layout.default h1 + p {
+  opacity: 0.7;
+  margin-top: -0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.slidev-layout ol,
+.slidev-layout ul {
+  font-size: 1.25rem;
+  line-height: 2;
+}
