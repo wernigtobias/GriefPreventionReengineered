@@ -206,38 +206,353 @@ Punchline: every feature runs through the same few classes we flagged before. Tr
 
 ---
 
-# SRP: `GriefPrevention` as a God Class
+# SRP: `GriefPrevention` Has Many Reasons to Change
 
-TODO (Tobias)
+<div class="text-[0.7em] mb-4">
+
+A class should answer to **one actor**, the group of people who ask for changes.
+
+</div>
+
+<div class="grid grid-cols-3 gap-5 mt-6">
+  <div class="rounded-xl bg-slate-100 p-6">
+    <div class="text-xs uppercase tracking-widest text-slate-500">Server admins</div>
+    <div class="mt-3 text-base">Config fields, <code>loadConfig()</code></div>
+  </div>
+  <div class="rounded-xl bg-slate-100 p-6">
+    <div class="text-xs uppercase tracking-widest text-slate-500">Players, designers</div>
+    <div class="mt-3 text-base"><code>onCommand()</code> with 37 commands</div>
+  </div>
+  <div class="rounded-xl bg-slate-100 p-6">
+    <div class="text-xs uppercase tracking-widest text-slate-500">Moderators</div>
+    <div class="mt-3 text-base">Ban, kick, blocked IPs</div>
+  </div>
+  <div class="rounded-xl bg-slate-100 p-6">
+    <div class="text-xs uppercase tracking-widest text-slate-500">Gameplay designers</div>
+    <div class="mt-3 text-base">PvP and creative rules</div>
+  </div>
+  <div class="rounded-xl bg-slate-100 p-6">
+    <div class="text-xs uppercase tracking-widest text-slate-500">Developers</div>
+    <div class="mt-3 text-base">Logging, <code>sendMessage()</code></div>
+  </div>
+  <div class="rounded-xl bg-slate-100 p-6">
+    <div class="text-xs uppercase tracking-widest text-slate-500">Bukkit, developers</div>
+    <div class="mt-3 text-base"><code>onEnable()</code>, <code>onDisable()</code></div>
+  </div>
+</div>
 
 <!--
 Confirms hypothesis 1. Report §3.1.
-Evidence: God Class; 327 commits by 38 authors; config, 37 commands, logging and moderation in one class.
-Fix: extract a configuration class and one command handler per command.
+SRP (Martin): a module is responsible to one, and only one, actor. Not "does one thing" but "how many groups want to change it".
+GriefPrevention should only start and stop the plugin and connect the other parts. It is the biggest file in the project.
+Also: portal rescue (support) and the name/UUID cache (Bukkit/Mojang API, no person).
+The split into actors is our own interpretation, commands and rules overlap a bit.
+Still: admins, players, moderators and developers all edit the same class.
 -->
 
 ---
 
-# SRP: `DataStore` Mixing Storage and Presentation
+# SRP: `GriefPrevention`, the Evidence
 
-TODO (Tobias)
+<div class="grid grid-cols-[3fr_2fr] gap-6 items-center">
+  <ImageFigure path="/grief-prevention.png" alt="inCode: God Class, cumulative severity 6" width="100%" />
+  <div class="grid grid-cols-2 gap-3">
+    <div class="rounded-xl bg-slate-100 p-3 text-center">
+      <div class="text-4xl font-bold text-[#b91c1c]">327</div>
+      <div class="mt-1 text-xs uppercase tracking-widest text-slate-500">Commits</div>
+    </div>
+    <div class="rounded-xl bg-slate-100 p-3 text-center">
+      <div class="text-4xl font-bold text-[#b91c1c]">38</div>
+      <div class="mt-1 text-xs uppercase tracking-widest text-slate-500">Authors</div>
+    </div>
+    <div class="rounded-xl bg-slate-100 p-3 text-center">
+      <div class="text-4xl font-bold text-[#497284]">33</div>
+      <div class="mt-1 text-xs uppercase tracking-widest text-slate-500">Fan-in</div>
+    </div>
+    <div class="rounded-xl bg-slate-100 p-3 text-center">
+      <div class="text-4xl font-bold text-[#497284]">30</div>
+      <div class="mt-1 text-xs uppercase tracking-widest text-slate-500">Fan-out</div>
+    </div>
+  </div>
+</div>
+
+<div class="mt-4 text-[0.7em]">
+
+Many people touch it for different reasons, many classes depend on it via the static `GriefPrevention.instance`. A change for one task can break another.
+
+</div>
+
+<!--
+Report §3.1. inCode and Designite both report a God Class: many methods and attributes, heavy branching, strong coupling, weak cohesion.
+CodeCharta (Hotspots slide): 327 commits by 38 authors, 33 incoming and 30 outgoing dependencies.
+Line counts differ between CodeCharta and inCode/Designite because they count lines differently.
+-->
+
+---
+
+# SRP: Splitting `GriefPrevention`
+
+<div class="grid grid-cols-2 gap-6 items-start">
+<div>
+
+<div class="text-xs uppercase tracking-widest text-slate-500 mb-2">Now: <code>onCommand()</code>, ~1,300 lines</div>
+
+<div class="text-[0.55em]">
+
+```java
+if (cmd.getName().equalsIgnoreCase("extendclaim")
+        && player != null) { ... }
+...
+else if (cmd.getName().equalsIgnoreCase("trust")
+        && player != null) { ... }
+...
+// 37 commands, one if / else if chain
+```
+
+</div>
+
+<div class="mt-3 text-[0.65em]">
+
+Also a *Long Method*: more than one thing, but not the same as SRP.
+
+</div>
+</div>
+<div>
+
+<div class="text-xs uppercase tracking-widest text-slate-500 mb-2">Fix</div>
+
+<div class="rounded-xl bg-[#497284] p-3 text-center text-white text-sm"><b>GriefPrevention</b>: only sets up the plugin</div>
+<div class="text-center text-slate-400">↓</div>
+<div class="grid grid-cols-2 gap-3 text-sm">
+  <div class="rounded-xl bg-slate-100 p-3 text-center">Config class</div>
+  <div class="rounded-xl bg-slate-100 p-3 text-center">One handler per command, like <code>ClaimCommand</code></div>
+</div>
+<div class="mt-3 rounded-xl bg-slate-100 p-3 text-center text-sm">Small helpers: logging, messages, name cache, portal rescue</div>
+
+</div>
+</div>
+
+<!--
+Report §3.1.
+onCommand is a separate problem (Long Method, 37 commands in one if / else if chain), it breaks "a function should do one thing", which is not SRP.
+Only /claim already has its own command class (ClaimCommand), that is the model for the other 36.
+Then GriefPrevention only sets up the plugin, as expected on the Speculate slide.
+-->
+
+---
+
+# SRP: `DataStore` Should Only Store
+
+<div class="grid grid-cols-3 gap-5 mt-8">
+  <div class="rounded-xl border-2 border-[#497284] bg-slate-100 p-6">
+    <div class="text-xs uppercase tracking-widest text-[#497284]">Developers · belongs here</div>
+    <div class="mt-3 text-base">Save and load claims, players</div>
+  </div>
+  <div class="rounded-xl bg-slate-100 p-6">
+    <div class="text-xs uppercase tracking-widest text-slate-500">Admins, translators</div>
+    <div class="mt-3 text-base"><code>loadMessages()</code>, <code>getMessage()</code></div>
+  </div>
+  <div class="rounded-xl bg-slate-100 p-6">
+    <div class="text-xs uppercase tracking-widest text-slate-500">Moderators</div>
+    <div class="mt-3 text-base">Soft-mute (<code>softMute.txt</code>)</div>
+  </div>
+  <div class="rounded-xl bg-slate-100 p-6">
+    <div class="text-xs uppercase tracking-widest text-slate-500">Moderators</div>
+    <div class="mt-3 text-base"><code>loadBannedWords()</code></div>
+  </div>
+  <div class="rounded-xl bg-slate-100 p-6">
+    <div class="text-xs uppercase tracking-widest text-slate-500">Developers</div>
+    <div class="mt-3 text-base">Claim lookup by chunk</div>
+  </div>
+  <div class="rounded-xl bg-slate-100 p-6">
+    <div class="text-xs uppercase tracking-widest text-slate-500">Gameplay designers</div>
+    <div class="mt-3 text-base"><code>resizeClaimWithChecks()</code>: chat messages and claim boundaries</div>
+  </div>
+</div>
 
 <!--
 Confirms hypothesis 2. Report §3.2.
-Evidence: God Class; 201 commits; storage mixed with messages, soft-mutes, word filter and resize UI.
-Fix: extract message, soft-mute, banned-word and claim-resize services.
+Different problem than GriefPrevention: that is the entry point doing too much, DataStore should only be the storage abstraction but got tasks that do not belong there.
+Its own comment says it manages "all GriefPrevention data (except for config options)". In practice also messages, mutes, word filters and chat output.
+The resize method sends chat messages and shows the claim boundaries to the player, clearly not storage.
+Actors are again our own interpretation.
 -->
 
 ---
 
-# OCP: Hard-Coded Trust Levels in `ClaimPermission`
+# SRP: `DataStore`, the Evidence
 
-TODO (Tobias)
+<div class="grid grid-cols-[3fr_2fr] gap-6 items-center">
+  <ImageFigure path="/codecharta-datastore.png" alt="CodeCharta: DataStore.java, 57 methods (19 long)" width="70%" />
+  <div class="grid grid-cols-2 gap-3">
+    <div class="rounded-xl bg-slate-100 p-3 text-center">
+      <div class="text-4xl font-bold text-[#b91c1c]">201</div>
+      <div class="mt-1 text-xs uppercase tracking-widest text-slate-500">Commits</div>
+    </div>
+    <div class="rounded-xl bg-slate-100 p-3 text-center">
+      <div class="text-4xl font-bold text-[#b91c1c]">24</div>
+      <div class="mt-1 text-xs uppercase tracking-widest text-slate-500">Authors</div>
+    </div>
+    <div class="rounded-xl bg-slate-100 p-3 text-center">
+      <div class="text-4xl font-bold text-[#497284]">970</div>
+      <div class="mt-1 text-xs uppercase tracking-widest text-slate-500">Lines</div>
+    </div>
+    <div class="rounded-xl bg-slate-100 p-3 text-center">
+      <div class="text-4xl font-bold text-[#497284]">209</div>
+      <div class="mt-1 text-xs uppercase tracking-widest text-slate-500">Complexity</div>
+    </div>
+  </div>
+</div>
+
+<div class="mt-2 rounded-xl border-2 border-slate-300 px-4 py-1 text-[0.55em]">
+
+<span class="font-bold text-slate-400 line-through">83%</span> temporal coupling with `SpamDetector` looked like more moderation code. **False positive:** 5 of 6 commits are repository-wide (code reformat). Check history first.
+
+</div>
+
+<!--
+Report §3.2. Second big hotspot next to GriefPrevention.java (Hotspots slide). Third most changed file, 19 incoming and 16 outgoing dependencies.
+CodeCharta also shows 83% temporal coupling with SpamDetector.java and PlayerKickBanEvent.java. At first we thought this was more mixed moderation code, but the git log shows it is a false positive: those two files have only 6 commits each, and 5 of them are repository-wide commits like a code reformat. So check such coupling values in the history first.
+Contrast with ClaimPermission (OCP slides): there the git log confirms the coupling is real.
+-->
+
+---
+
+# SRP: Splitting `DataStore`
+
+<div class="grid grid-cols-2 gap-6 items-start mt-2">
+<div>
+
+<div class="text-xs uppercase tracking-widest text-slate-500 mb-2">Why it hurts</div>
+
+<div class="text-[0.75em]">
+
+A change to messages, mutes or word filters forces a change in the storage class.
+
+A new backend (e.g. **SQL**) extends `DataStore` and inherits:
+
+- soft-mute **files** (`softMute.txt`), even with a database
+- `messages.yml` parsing
+- chat output
+
+</div>
+</div>
+<div>
+
+<div class="text-xs uppercase tracking-widest text-slate-500 mb-2">Fix</div>
+
+<div class="rounded-xl bg-[#497284] p-3 text-center text-white text-sm"><b>DataStore</b>: claim and player persistence only</div>
+<div class="text-center text-slate-400">↓</div>
+<div class="grid grid-cols-2 gap-3 text-sm">
+  <div class="rounded-xl bg-slate-100 p-3 text-center"><code>MessageService</code></div>
+  <div class="rounded-xl bg-slate-100 p-3 text-center"><code>SoftMuteRepository</code></div>
+  <div class="rounded-xl bg-slate-100 p-3 text-center"><code>BannedWordsProvider</code></div>
+  <div class="rounded-xl bg-slate-100 p-3 text-center"><code>ClaimResizeService</code></div>
+</div>
+
+</div>
+</div>
+
+<!--
+Report §3.2. The abstract class gets hard to reuse: any new storage backend carries the extra tasks along.
+Expected "pure storage layer" on the Speculate slide, this is what it should become.
+-->
+
+---
+
+# OCP: `ClaimPermission` Is Tiny but Everywhere
+
+<div class="grid grid-cols-[3fr_2fr] gap-6 items-center">
+  <ImageFigure path="/intellij-claimpermission.png" alt="IntelliJ Find Usages: 123 usages" width="100%" />
+  <div class="grid grid-cols-1 gap-3">
+    <div class="rounded-xl bg-slate-100 p-3 text-center">
+      <div class="text-4xl font-bold text-[#b91c1c]">123</div>
+      <div class="mt-1 text-xs uppercase tracking-widest text-slate-500">Usages of the enum</div>
+    </div>
+    <div class="rounded-xl bg-slate-100 p-3 text-center">
+      <div class="text-4xl font-bold text-[#b91c1c]">78%</div>
+      <div class="mt-1 text-xs uppercase tracking-widest text-slate-500">Temporal coupling with <code>Claim</code>, <code>GriefPrevention</code></div>
+    </div>
+  </div>
+</div>
+
+<div class="mt-4 text-[0.7em]">
+
+Five levels: `Edit`, `Manage`, `Build`, `Container`, `Access`. 12 files depend on it. The coupling is **real**: renaming `Inventory` to `Container` (#2551) and adding `Manage` to the hierarchy (#2507) each changed the enum, `Claim` and `GriefPrevention` together.
+
+</div>
 
 <!--
 Not in the hypotheses, additional finding. Report §3.3.
-Evidence: 78% temporal coupling with Claim and GriefPrevention; a new trust level touches several files.
-Fix: store the details of each level in the enum and return one map from trust level to players.
+OCP: open for extension, closed for modification. New behaviour without changing existing code.
+Unlike DataStore (previous false positive), the git log confirms this coupling: renaming /permissiontrust to /managetrust also had to edit Claim.java or GriefPrevention.java in the same commit.
+-->
+
+---
+
+# OCP: Logic Lives Outside the Enum
+
+<div class="grid grid-cols-[3fr_2fr] gap-6 items-start">
+<div class="text-[0.55em]">
+
+```java
+// ClaimPermission.java
+// This uses declaration order to compare!
+return other != null
+    && other.ordinal() <= this.ordinal();
+
+// Claim.getPermissions()   (v, k = entry value, key)
+if (v == ClaimPermission.Build) builders.add(k);
+else if (v == ClaimPermission.Container) containers.add(k);
+else if (v == ClaimPermission.Manage) managers.add(k);
+else accessors.add(k);
+```
+
+</div>
+<div class="text-sm">
+  <div class="rounded-xl bg-slate-100 p-3 mb-3"><b>Order is meaning.</b> Reorder the constants and <code>isGrantedBy()</code> silently changes.</div>
+  <div class="rounded-xl bg-slate-100 p-3"><b>Unknown level = <code>Access</code>.</b> The last <code>else</code> catches everything.</div>
+</div>
+</div>
+
+<!--
+Report §3.3. Most of the logic for the trust levels is hard-coded in other classes, not in the enum itself.
+The code compiles even when someone adds a new level and forgets getPermissions(): it then saves the wrong trust level.
+-->
+
+---
+
+# OCP: Adding a Redstone Trust Level
+
+<div class="grid grid-cols-2 gap-6 items-start mt-2">
+<div class="rounded-xl bg-slate-100 p-4">
+  <div class="text-xs uppercase tracking-widest text-slate-500 mb-2">Now: 4 files</div>
+  <div class="text-[0.55em] leading-relaxed">
+    <div><code>ClaimPermission</code>: constant at the right position</div>
+    <div><code>Claim</code>: <code>getPermissions()</code> needs another list</div>
+    <div><code>FlatFileDataStore</code>: new key</div>
+    <div><code>GriefPrevention</code>: <code>/trustlist</code>, <code>onCommand()</code></div>
+  </div>
+</div>
+<div class="rounded-xl border-2 border-[#497284] bg-slate-100 p-4">
+  <div class="text-xs uppercase tracking-widest text-[#497284] mb-2">After: 1 enum constant</div>
+  <div class="text-[0.55em] leading-relaxed">
+    <div>Each level knows its own YAML key, color and command</div>
+    <div>Saving and listing loop over <b>all</b> levels: one map from level to players</div>
+    <div>Level order and unknown levels no longer matter</div>
+  </div>
+</div>
+</div>
+
+<div class="mt-4 rounded-xl border-2 border-[#b91c1c] px-4 py-1 text-[0.7em]">
+
+Forget one place today: it **compiles**, but saves the wrong trust level.
+
+</div>
+
+<!--
+Report §3.3. A new trust level (e.g. a separate redstone permission) cannot be added by extension, four places in different files have to change.
+Better design: Map<ClaimPermission, List<String>>, the details of each level (YAML key, color, command name) in the enum, no ordinal() for the comparison. Then a new trust level only needs a change in one place.
 -->
 
 ---
