@@ -8,7 +8,7 @@ themeConfig:
 plan:
   - What is GriefPrevention?
   - First impressions
-  - Where it hurts
+  - Hotspots
   - Following the code
   - Problem detection
   - Conclusion
@@ -51,7 +51,7 @@ GriefPrevention is a self-service anti-griefing plugin for Minecraft servers:
 - **PvP protection:** no fire/lava near players, no escaping combat
 
 <!--
-~1.5 min. Explain griefing with one concrete example (someone destroys your house / steals from your chests).
+Explain griefing with one concrete example (someone destroys your house / steals from your chests).
 Land claims are the main feature, the rest of the talk follows a claim through the code.
 -->
 
@@ -77,8 +77,39 @@ Land claims are the main feature, the rest of the talk follows a claim through t
 <ImageFigure path="/sonar-server.png" alt="SonarQube: maintainability rating A, 1 open issue" width="650px" class="mt-6" />
 
 <!--
-~1 min. Small project, little duplication, SonarQube rates maintainability A with a single issue.
-End with the setup for the twist: "So at first glance it looks like there is not much to reengineer..."
+Small project, little duplication, SonarQube rates maintainability A with a single issue.
+"So at first glance it looks like there is not much to reengineer." Then: what did we expect the design to look like?
+-->
+
+---
+
+# Speculate about Design
+
+<div class="text-[0.7em]">
+
+**Features → classes:** land claims, players, permissions → `Claim`, `PlayerData`, `ClaimPermission`
+
+**Fan-in** (files that depend on it): `GriefPrevention` 33 · `Claim` 33 · `PlayerData` 21 · `DataStore` 19 · `ClaimPermission` 12
+
+| We expected … |
+|---|
+| `GriefPrevention` only starts the plugin |
+| `DataStore` is a pure storage layer |
+| `Claim`, `PlayerData` are independent of the plugin |
+| New packages (`com.griefprevention`) are separated from legacy code |
+
+</div>
+
+<!--
+Speculate about Design (Initial Understanding): no history yet, only docs, names and structure.
+First line: the features from the docs talk about claims, players and permissions, so we looked at the classes that represent them.
+Second line: fan-in checks that they are actually central, and adds two hubs every feature depends on: GriefPrevention (main class from plugin.yml) and DataStore (abstract storage, FlatFileDataStore implements it).
+Event handlers and SpamDetector have a fan-in of 2, because Bukkit calls them, not our code.
+Table: what we expected these classes to do, from their names and the package names. Do not reveal what we found.
+Rows map to: SRP GriefPrevention, SRP DataStore, DIP, ADP. OCP and DRY are additional findings we did not suspect upfront.
+GriefPrevention's fan-in is partly caused by the static GriefPrevention.instance (DIP slide), if someone asks.
+Fan-in values from the CodeCharta baseline export; GriefPrevention uses 33 to match the report (the committed export says 35).
+Transition: "So we expected a clean design. Then we looked closer."
 -->
 
 ---
@@ -94,14 +125,14 @@ End with the setup for the twist: "So at first glance it looks like there is not
 </div>
 
 <!--
-~1 min. The twist: SonarQube said maintainability A, inCode finds 6 God Classes, 1 Data Class, 2 Tradition Breakers, 12 Feature Envy and 6 Data Clump methods.
+The twist: SonarQube said maintainability A and we expected a clean design, but inCode finds 6 God Classes, 1 Data Class, 2 Tradition Breakers, 12 Feature Envy and 6 Data Clump methods.
 And almost none of it is tested: JaCoCo reports 8% instruction coverage, 6% branch coverage.
 Do not mention assignment 2 yet, that is the conclusion.
 -->
 
 ---
 
-# Where It Hurts
+# Hotspots
 
 <div class="grid grid-cols-[3fr_2fr] gap-8 items-center">
   <ImageFigure path="/codecharta-griefprevention.png" alt="CodeCharta: area = lines, height = complexity, color = commits" width="100%" />
@@ -117,32 +148,13 @@ Do not mention assignment 2 yet, that is the conclusion.
 </div>
 
 <!--
-~1 min. A God Class nobody touches is harmless. But the smelliest classes are also the ones that change most:
+A God Class nobody touches is harmless. But the smelliest classes are also the ones that change most:
 big, complex and edited by up to 38 different authors. This is where the problems cost something.
+If asked: complexity = McCabe (if, loops, case, catch, &&, ||, every method), summed over the file, nesting does not count. GriefPrevention: 393 in total, but median 2 per method, so the problem is too many responsibilities, not deeply nested code.
 Side note if there is time: CodeCharta also showed 83% coupling between DataStore and SpamDetector,
 but that came from project-wide commits (reformatting, Maven layout). We checked the tool output instead of trusting it.
-Transition: "So we took a closer look at these classes and formed hypotheses."
--->
-
----
-
-# What We Suspected
-
-<div class="text-[0.7em]">
-
-| We expected … | … but found |
-|---|---|
-| `GriefPrevention` only starts the plugin | It also holds the config and handles most commands |
-| `DataStore` is a pure storage layer | It also handles messages, soft-mutes, banned words |
-| `Claim`, `PlayerData` are independent | They reach into the plugin through a static singleton |
-| New packages are separated from legacy code | They form dependency cycles with the old root package |
-
-</div>
-
-<!--
-~1 min. Speculate about Design. Present the left column first as our suspicions, the right column is what the code showed.
-Each row is confirmed by one violation slide later: SRP GriefPrevention, SRP DataStore, DIP, ADP.
-OCP and DRY are additional findings we did not suspect upfront.
+These are exactly the classes we expected to be simple (Speculate slide).
+Transition: "So what is actually going on inside them? We ran it and followed a claim."
 -->
 
 ---
@@ -154,7 +166,8 @@ OCP and DRY are additional findings we did not suspect upfront.
 - IntelliJ attached to the server's JVM (remote debug)
 
 <!--
-~30 s. Mock installation + step through the execution, combined. Built with `mvn package`, tests run with Vitest.
+Detailed Model Capture starts here: we check our expectations against the running code.
+Mock installation + step through the execution, combined. Built with `mvn package`, tests run with Vitest.
 The server JVM starts with a debug agent, IntelliJ connects to it and stops at breakpoints while the bots play.
 -->
 
@@ -183,9 +196,11 @@ FlatFileDataStore#writeClaimToStorage
 </div>
 
 <!--
-~1 min. All three ways to create a claim end up in DataStore. The debugger stack frames show exactly this path.
+All three ways to create a claim end up in DataStore. The debugger stack frames show exactly this path.
 Side note: only /claim has its own command class, every other command lands in GriefPrevention#onCommand.
 Spam and PvP protection follow the same pattern: event handler → DataStore / PlayerData → config from GriefPrevention.
+This checks hypotheses 1–2 live: GriefPrevention does far more than starting the plugin (onCommand), and every claim path ends in DataStore.
+Hypotheses 3–4 (singleton access, package cycles) are not visible in a stack trace, the violation slides cover those.
 Punchline: every feature runs through the same few classes we flagged before. Transition into the SRP slide.
 -->
 
@@ -265,22 +280,22 @@ Fix: extract one claim-only permission check.
 
 # Conclusion
 
-<div class="text-[0.7em]">
+<div class="text-[0.6em]">
 
-| Suspicion | Confirmed by |
-|---|---|
-| `GriefPrevention` does too much | SRP violation |
-| `DataStore` is more than storage | SRP violation |
-| Domain classes depend on the plugin | DIP violation |
-| New packages are separated | ADP violation |
-| *not suspected* | OCP, DRY violations |
+| We expected … | … but found | Violation |
+|---|---|---|
+| `GriefPrevention` only starts the plugin | Also config and most commands | SRP |
+| `DataStore` is a pure storage layer | Also messages, soft-mutes, banned words | SRP |
+| `Claim`, `PlayerData` are independent | Static singleton access to the plugin | DIP |
+| New packages are separated | Cycles with the old root package | ADP |
+| *not suspected* | Hard-coded trust levels, duplicated claim checks | OCP, DRY |
 
 </div>
 
-**Problems confirmed + 8% test coverage → good candidate for refactoring and a growing test suite**
+**+ 8% test coverage → good candidate for refactoring and a growing test suite**
 
 <!--
-~1 min. Close the loop opened by "What We Suspected": all four suspicions were confirmed, plus two findings we did not expect.
+Close the loop opened by "Speculate about Design": same left column, now with what we found. All four expectations were wrong, plus two findings we did not expect.
 This is where "good fit for reengineering" lands: the problems are real, concentrated in a few classes, and almost untested.
 Next step (assignment 2): grow the test suite, then refactor the hotspots.
 -->
