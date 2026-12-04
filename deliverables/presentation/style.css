@@ -1,5 +1,6 @@
 .slidev-layout {
   color: #1e293b;
+    font-size: 1.67em;
 }
 
 .slidev-layout h1 {
@@ -20,13 +21,12 @@
 }
 
 .slidev-layout.default h1 + p {
-  opacity: 0.7;
+  opacity: 1;
   margin-top: -0.75rem;
   margin-bottom: 1.25rem;
 }
 
 .slidev-layout ol,
 .slidev-layout ul {
-  font-size: 1.25rem;
   line-height: 2;
 }
