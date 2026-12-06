@@ -173,27 +173,15 @@ The server JVM starts with a debug agent, IntelliJ connects to it and stops at b
 
 ---
 
+# Debug
+
+<ImageFigure path="/debug-frames.png" alt="Debugger stack frames on /claim" width="640px" />
+
+---
+
 # Following a Claim
 
-<div class="grid grid-cols-2 gap-6 items-center">
-<div class="text-sm">
-
-```text
-/claim            → ClaimCommand
-golden shovel     → PlayerEventHandler
-first chest       → BlockEventHandler
-        ↓
-DataStore#createClaim
-  check overlaps, fire ClaimCreatedEvent
-        ↓
-addClaim → saveClaim
-        ↓
-FlatFileDataStore#writeClaimToStorage
-```
-
-</div>
-  <ImageFigure path="/debug-frames.png" alt="Debugger stack frames on /claim" width="100%" />
-</div>
+<ImageFigure path="/following-a-claim.png" alt="Debugger stack frames on /claim" width="600px" />
 
 <!--
 All three ways to create a claim end up in DataStore. The debugger stack frames show exactly this path.
