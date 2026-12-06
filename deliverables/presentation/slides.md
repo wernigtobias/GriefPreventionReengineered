@@ -572,11 +572,21 @@ if (!claim.inDataStore) {
 <div class="grid grid-cols-1 gap-3">
   <div class="rounded-xl bg-slate-100 p-3 text-center">
     <div class="text-4xl font-bold text-[#b91c1c]">10</div>
-    <div class="mt-1 text-xs uppercase tracking-widest text-slate-500"><code>GriefPrevention.instance</code> accesses in 4 of 13 methods</div>
+    <div class="mt-1 text-xs uppercase tracking-widest text-slate-500"><code>GriefPrevention.instance</code> accesses in<br> 4 of 13 methods</div>
   </div>
-  <div class="rounded-xl bg-slate-100 p-3 text-center">
-    <div class="text-3xl font-bold text-[#497284]">7 · 2 · 1</div>
-    <div class="mt-1 text-xs uppercase tracking-widest text-slate-500">config fields · <code>dataStore</code> · <code>getServer()</code></div>
+  <div class="rounded-xl bg-slate-100 p-3 grid grid-cols-3 gap-2 text-center">
+    <div>
+      <div class="text-3xl font-bold text-[#497284]">7</div>
+      <div class="mt-1 text-[0.65rem] uppercase tracking-wider text-slate-500">config</div>
+    </div>
+    <div>
+      <div class="text-3xl font-bold text-[#497284]">2</div>
+      <div class="mt-1 text-[0.65rem] uppercase tracking-wider text-slate-500"><code>dataStore</code></div>
+    </div>
+    <div>
+      <div class="text-3xl font-bold text-[#497284]">1</div>
+      <div class="mt-1 text-[0.65rem] uppercase tracking-wider text-slate-500">server API</div>
+    </div>
   </div>
 </div>
 </div>
@@ -626,7 +636,7 @@ Confirms hypothesis 4. Report §3.5. (~45s)
 <img src="/adp-package-cycles-fixed.svg" alt="Proposed acyclic package graph using a shared API component and DIP" class="w-full max-h-[270px] object-contain mx-auto" />
 
 <div class="grid grid-cols-2 gap-4 mt-3">
-  <div class="rounded-xl border-2 border-[#0f766e] px-4 py-2 text-[0.56em]">
+  <div class="rounded-xl border-2 border-[#16a34a] px-4 py-2 text-[0.56em]">
     <b>1. New shared component (<code>api</code>):</b> Extract shared interfaces &amp; data types — removes back-edges to legacy root (7) and <code>visualization</code> (2).
   </div>
   <div class="rounded-xl border-2 border-[#497284] px-4 py-2 text-[0.56em]">
@@ -673,7 +683,7 @@ if (claim != null) {
 <div class="grid grid-cols-1 gap-3">
   <div class="rounded-xl bg-slate-100 p-3 text-center">
     <div class="text-4xl font-bold text-[#b91c1c]">9</div>
-    <div class="mt-1 text-xs uppercase tracking-widest text-slate-500">Copies of the same claim check (8 in <code>onPlayerInteract</code>, 1 in <code>onTakeBook</code>)</div>
+    <div class="mt-1 text-xs uppercase tracking-widest text-slate-500">Copies of the same claim check:<br>8 in <code>onPlayerInteract</code><br> 1 in <code>onTakeBook</code></div>
   </div>
   <div class="rounded-xl bg-slate-100 p-3 text-center">
     <div class="text-4xl font-bold text-[#b91c1c]">3 of 9</div>
