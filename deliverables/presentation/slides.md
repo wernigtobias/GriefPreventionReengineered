@@ -88,7 +88,13 @@ Small project, little duplication, SonarQube rates maintainability A with a sing
 
 **Features → classes:** land claims, players, permissions → `Claim`, `PlayerData`, `ClaimPermission`
 
+<div v-click>
+
 **Fan-in** (files that depend on it): `GriefPrevention` 33 · `Claim` 33 · `PlayerData` 21 · `DataStore` 19 · `ClaimPermission` 12
+
+</div>
+
+<div v-click>
 
 | We expected … |
 |---|
@@ -96,6 +102,8 @@ Small project, little duplication, SonarQube rates maintainability A with a sing
 | `DataStore` is a pure storage layer |
 | `Claim`, `PlayerData` are independent of the plugin |
 | New packages (`com.griefprevention`) are separated from legacy code |
+
+</div>
 
 </div>
 
