@@ -11,7 +11,6 @@ plan:
   - Hotspots
   - Following the code
   - Problem detection
-  - Conclusion
 layout: cover
 ---
 
@@ -45,10 +44,10 @@ Annoying or disrupting other players on purpose
 
 GriefPrevention is a self-service anti-griefing plugin for Minecraft servers:
 
-- **Land privatization:** claimed land cannot be destroyed or looted
-- **Spam prevention:** repeated messages, ads, gibberish
-- **Loot protection:** only the owner picks up items after death
-- **PvP protection:** no fire/lava near players, no escaping combat
+- **Land privatization**
+- **Spam prevention**
+- **Loot protection**
+- **PvP protection**
 
 <!--
 Explain griefing with one concrete example (someone destroys your house / steals from your chests).
@@ -161,9 +160,11 @@ Transition: "So what is actually going on inside them? We ran it and followed a 
 
 # Running It
 
-- Throwaway Minecraft server in Docker (Testcontainers)
-- Bots as players (Mineflayer): `/kit claim`, `/claim`, try to break a claimed block
-- IntelliJ attached to the server's JVM (remote debug)
+Throwaway Minecraft server in Docker (Testcontainers)
+
+Bots as players (Mineflayer): `/kit claim`, `/claim`, try to break a claimed block
+
+IntelliJ attached to the server's JVM (remote debug)
 
 <!--
 Detailed Model Capture starts here: we check our expectations against the running code.
