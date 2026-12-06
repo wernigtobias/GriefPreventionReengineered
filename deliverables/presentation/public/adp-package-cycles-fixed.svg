@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 324" width="860" height="324">
+  <defs>
+    <marker id="arrow-slate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#497284" />
+    </marker>
+    <marker id="arrow-teal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#0f766e" />
+    </marker>
+  </defs>
+
+  <!-- Acyclic edges (all pointing downward / left-to-right, 0 cycles) -->
+  <!-- core -> vis -->
+  <path d="M 190 72 Q 225 96 262 115" fill="none" stroke="#497284" stroke-width="2.2" marker-end="url(#arrow-slate)" />
+  <!-- core -> api -->
+  <path d="M 95 72 Q 72 180 181 248" fill="none" stroke="#0f766e" stroke-width="2.2" marker-end="url(#arrow-teal)" />
+  <!-- impl -> vis -->
+  <path d="M 640 72 Q 520 92 405 115" fill="none" stroke="#497284" stroke-width="2.2" marker-end="url(#arrow-slate)" />
+  <!-- impl -> api -->
+  <path d="M 785 72 Q 838 185 679 250" fill="none" stroke="#0f766e" stroke-width="2.2" marker-end="url(#arrow-teal)" />
+  <!-- vis -> events -->
+  <path d="M 430 147 L 541 147" fill="none" stroke="#497284" stroke-width="2.2" marker-end="url(#arrow-slate)" />
+  <!-- vis -> api -->
+  <path d="M 312 176 L 312 222" fill="none" stroke="#0f766e" stroke-width="2.2" marker-end="url(#arrow-teal)" />
+  <!-- events -> api -->
+  <path d="M 615 176 L 615 222" fill="none" stroke="#0f766e" stroke-width="2.2" marker-end="url(#arrow-teal)" />
+
+  <!-- Edge annotations -->
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11" text-anchor="middle">
+    <text x="486" y="137" fill="#497284" font-weight="600">fires event</text>
+    <text x="486" y="164" fill="#0f766e" font-weight="600">DIP: provider</text>
+  </g>
+
+  <!-- Tier 1: Legacy root & Concrete impl -->
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" text-anchor="middle">
+    <rect x="30" y="14" width="235" height="58" rx="12" fill="#f1f5f9" stroke="#497284" stroke-width="2" />
+    <text x="147" y="38" font-size="12.5" fill="#475569">me.ryanhamshire.</text>
+    <text x="147" y="57" font-size="14.5" font-weight="700" fill="#0f172a">GriefPrevention</text>
+
+    <rect x="595" y="14" width="235" height="58" rx="12" fill="#f1f5f9" stroke="#497284" stroke-width="2" />
+    <text x="712" y="38" font-size="12.5" fill="#475569">com.griefprevention.</text>
+    <text x="712" y="57" font-size="14.5" font-weight="700" fill="#0f172a">visualization.impl</text>
+
+    <!-- Tier 2: Visualization & Events -->
+    <rect x="195" y="118" width="235" height="58" rx="12" fill="#f1f5f9" stroke="#497284" stroke-width="2" />
+    <text x="312" y="142" font-size="12.5" fill="#475569">com.griefprevention.</text>
+    <text x="312" y="161" font-size="14.5" font-weight="700" fill="#0f172a">visualization</text>
+
+    <rect x="545" y="118" width="215" height="58" rx="12" fill="#f1f5f9" stroke="#497284" stroke-width="2" />
+    <text x="652" y="142" font-size="12.5" fill="#475569">com.griefprevention.</text>
+    <text x="652" y="161" font-size="14.5" font-weight="700" fill="#0f172a">events</text>
+
+    <!-- Tier 3: New shared API component -->
+    <rect x="185" y="226" width="490" height="60" rx="12" fill="#f0fdfa" stroke="#0f766e" stroke-width="2.4" />
+    <text x="430" y="250" font-size="14.5" font-weight="700" fill="#0f766e">com.griefprevention.api  (new shared component)</text>
+    <text x="430" y="271" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" fill="#115e59">Claim / Scheduler interfaces  ·  Boundary  ·  VisualizationProvider</text>
+  </g>
+
+  <!-- Centered bottom legend -->
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12.5" fill="#475569">
+    <line x1="210" y1="310" x2="240" y2="310" stroke="#497284" stroke-width="2.2" />
+    <text x="248" y="314">existing acyclic dependency</text>
+    <line x1="438" y1="310" x2="468" y2="310" stroke="#0f766e" stroke-width="2.2" />
+    <text x="476" y="314" fill="#0f766e" font-weight="600">new dependency on shared API (0 cycles)</text>
+  </g>
+</svg>

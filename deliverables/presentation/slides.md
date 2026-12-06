@@ -559,36 +559,156 @@ Better design: Map<ClaimPermission, List<String>>, the details of each level (YA
 
 # DIP: Singleton Dependencies in `PlayerData`
 
-TODO (Andreas)
+<div class="grid grid-cols-[3fr_2fr] gap-6 items-start">
+<div class="text-[0.50em]">
+
+```java
+// PlayerData.java, l. 223, 240 — loadDataFromSecondaryStorage()
+PlayerData storageData = GriefPrevention.instance.dataStore
+        .getPlayerDataFromStorage(this.playerID);
+// ...
+this.accruedClaimBlocks = GriefPrevention.instance
+        .config_claims_initialBlocks;
+
+// PlayerData.java, l. 264–272 — getClaims()
+DataStore dataStore = GriefPrevention.instance.dataStore;
+// ...
+if (!claim.inDataStore) {
+    Claim remove = dataStore.claims.remove(i--);
+    dataStore.claimIDMap.remove(remove.getID());
+}
+```
+
+</div>
+<div class="grid grid-cols-1 gap-3">
+  <div class="rounded-xl bg-slate-100 p-3 text-center">
+    <div class="text-4xl font-bold text-[#b91c1c]">10</div>
+    <div class="mt-1 text-xs uppercase tracking-widest text-slate-500"><code>GriefPrevention.instance</code> accesses in 4 of 13 methods</div>
+  </div>
+  <div class="rounded-xl bg-slate-100 p-3 text-center">
+    <div class="text-3xl font-bold text-[#497284]">7 · 2 · 1</div>
+    <div class="mt-1 text-xs uppercase tracking-widest text-slate-500">config fields · <code>dataStore</code> · <code>getServer()</code></div>
+  </div>
+</div>
+</div>
+
+<div class="grid grid-cols-2 gap-4 mt-4">
+  <div class="rounded-xl border-2 border-[#b91c1c] px-4 py-2 text-[0.56em]">
+    <b>Why it hurts:</b> Cannot unit-test <code>PlayerData</code> without booting the plugin; mutates <code>DataStore</code> internals directly.
+  </div>
+  <div class="rounded-xl border-2 border-[#497284] px-4 py-2 text-[0.56em]">
+    <b>Fix:</b> Inject configuration and storage through abstractions instead of pulling from <code>GriefPrevention.instance</code>.
+  </div>
+</div>
 
 <!--
-Confirms hypothesis 3. Report §3.4.
-Evidence: 10 accesses to the GriefPrevention singleton; direct changes to DataStore internals.
-Fix: inject configuration and storage through abstractions.
+Confirms hypothesis 3. Report §3.4. (~70s)
+- DIP: high-level domain logic should depend on abstractions, not concrete low-level/plugin classes.
+- Expected PlayerData to be an independent domain class (claim blocks, PvP timeouts).
+- Instead: 10 direct accesses to the concrete static singleton GriefPrevention.instance across 4 of 13 methods (7 config fields, 2 dataStore, 1 getServer).
+- Even though DataStore is abstract, PlayerData fetches it via the concrete plugin singleton and mutates internal fields (claims list, claimIDMap) directly.
+- Callback to 8% coverage: this is why PlayerData cannot be unit-tested in isolation without initializing the plugin.
+- Transition to ADP: the same GriefPrevention.instance singleton doesn't just couple classes — it also pulls the new packages back into the legacy core.
 -->
 
 ---
 
 # ADP: Package Cycles with the Visualization Subsystem
 
-TODO (Andreas)
+<img src="/adp-package-cycles.svg" alt="Package dependency cycles between legacy root package and visualization packages" class="w-full max-h-[270px] object-contain mx-auto" />
+
+<div class="mt-3 rounded-xl border-2 border-[#b91c1c] px-4 py-2 text-[0.58em]">
+  <b>Why it hurts:</b> All 4 packages form one strongly connected component — none can be built or tested independently (back-edges driven by <code>GriefPrevention.instance</code> and hard-coded <code>impl</code> providers in <code>events</code>).
+</div>
 
 <!--
-Confirms hypothesis 4. Report §3.5.
-Evidence: package cycles between the legacy root package and the new visualization packages.
-Fix: break the cycles with interfaces owned by the core package.
+Confirms hypothesis 4. Report §3.5. (~45s)
+- ADP: package dependency graph must have no cycles so packages can be understood, built and tested independently.
+- Expected the new com.griefprevention namespace to be cleanly separated from the legacy root package (me.ryanhamshire.GriefPrevention).
+- CodeCharta dependency lens + import check shows all 4 packages form one strongly connected component (edge weights = class-level dependencies).
+- Cycle 1 (legacy root <-> visualization): 9 forward dependencies vs. 7 back-edges (e.g., GriefPrevention.instance & Claim).
+- Cycle 2 (visualization -> events -> impl -> visualization): events directly instantiates 2 concrete impl classes and reads GriefPrevention.instance (1) via DEFAULT_PROVIDER.
+-->
+
+---
+
+# ADP: Breaking the Cycles
+
+<img src="/adp-package-cycles-fixed.svg" alt="Proposed acyclic package graph using a shared API component and DIP" class="w-full max-h-[270px] object-contain mx-auto" />
+
+<div class="grid grid-cols-2 gap-4 mt-3">
+  <div class="rounded-xl border-2 border-[#0f766e] px-4 py-2 text-[0.56em]">
+    <b>1. New shared component (<code>api</code>):</b> Extract shared interfaces &amp; data types — removes back-edges to legacy root (7) and <code>visualization</code> (2).
+  </div>
+  <div class="rounded-xl border-2 border-[#497284] px-4 py-2 text-[0.56em]">
+    <b>2. Apply DIP:</b> Inject the provider into <code>events</code> instead of hard-coding <code>impl</code> classes (2) and <code>GriefPrevention.instance</code> (1).
+  </div>
+</div>
+
+<!--
+Proposed ADP fix (~25s).
+- Applies both textbook ADP strategies to remove all four red back-edges cleanly:
+  1) New shared component (api) for stable interfaces/DTOs -> removes the 7 back-edges to legacy root and 2 to visualization.
+  2) Apply DIP -> inject the provider into events instead of hard-coding impl classes (2) and GriefPrevention.instance (1).
+- Result: clean layered DAG (visualization -> events follows pub/sub best practice; events depends only on stable api).
+- Q&A ("How hard is it to resolve?"):
+  - Cycle 2 (events <-> impl/vis/core, weights 1, 2, 2): very easy — only 1 class in events (BoundaryVisualizationEvent), just remove static DEFAULT_PROVIDER and move 2 data/interface types.
+  - Cycle 1 (vis -> legacy root, weight 7): moderate — 7 class deps (mostly GriefPrevention.instance & Claim); straightforward internally, main care needed for public addon API compatibility.
+- Transition to DRY: besides those four hypotheses, we also found an unexpected problem inside our #1 hotspot file.
 -->
 
 ---
 
 # DRY: Duplicated Claim Checks in `PlayerEventHandler`
 
-TODO (Andreas)
+<div class="grid grid-cols-[3fr_2fr] gap-6 items-start">
+<div class="text-[0.50em]">
+
+```java
+// Pattern repeated 8x in onPlayerInteract() + onTakeBook()
+if (playerData == null) // redundant in mutually exclusive branches
+    playerData = dataStore.getPlayerData(player.getUniqueId());
+Claim claim = dataStore.getClaimAt(loc, false, playerData.lastClaim);
+if (claim != null) {
+    playerData.lastClaim = claim; // omitted in last 3 branches!
+    Supplier<String> reason = claim.checkPermission(player, perm, event);
+    if (reason != null) {
+        event.setCancelled(true);
+        GriefPrevention.sendMessage(player, TextMode.Err, reason.get());
+        return;
+    }
+}
+```
+
+</div>
+<div class="grid grid-cols-1 gap-3">
+  <div class="rounded-xl bg-slate-100 p-3 text-center">
+    <div class="text-4xl font-bold text-[#b91c1c]">9</div>
+    <div class="mt-1 text-xs uppercase tracking-widest text-slate-500">Copies of the same claim check (8 in <code>onPlayerInteract</code>, 1 in <code>onTakeBook</code>)</div>
+  </div>
+  <div class="rounded-xl bg-slate-100 p-3 text-center">
+    <div class="text-4xl font-bold text-[#b91c1c]">3 of 9</div>
+    <div class="mt-1 text-xs uppercase tracking-widest text-slate-500">Omit the <code>lastClaim</code> cache update</div>
+  </div>
+</div>
+</div>
+
+<div class="grid grid-cols-2 gap-4 mt-4">
+  <div class="rounded-xl border-2 border-[#b91c1c] px-4 py-2 text-[0.56em]">
+    <b>Why it hurts:</b> Inside #1 hotspot (342 commits) — every rule change needs 9 manual edits, causing drift.
+  </div>
+  <div class="rounded-xl border-2 border-[#497284] px-4 py-2 text-[0.56em]">
+    <b>Fix:</b> Extract one claim-only permission helper shared across all interaction branches.
+  </div>
+</div>
 
 <!--
-Not in the hypotheses, additional finding. Report §3.6.
-Evidence: same claim check copied in eight branches, already inconsistent.
-Fix: extract one claim-only permission check.
+Not in the hypotheses, additional finding. Report §3.6. (~65s)
+- Callback to First Impressions (2.4% duplication looked low) and Hotspots (PlayerEventHandler is #1 with 342 commits, 36 authors).
+- Same claim-check sequence (get PlayerData -> getClaimAt -> checkPermission -> cancel -> send message) copied across 8 branches in onPlayerInteract (turtle eggs, containers, doors/beds, buttons/levers, cakes, redstone/decor, boats, minecarts) + onTakeBook = 9 copies.
+- Why existing ProtectionHelper.checkPermission() wasn't reused (optional / Q&A): it also blocks actions on unclaimed land (build rules in Creative/SurvivalRequiringClaims worlds), while these 9 checks only apply inside an existing claim.
+- Drift already happened: 3 of the 9 copies omit playerData.lastClaim = claim; mutually exclusive branches also carry redundant if (playerData == null) checks.
+- Transition to Conclusion: that covers all six violations — let's pull them back together against our initial expectations.
 -->
 
 ---
