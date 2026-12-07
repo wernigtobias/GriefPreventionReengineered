@@ -94,14 +94,14 @@ Small project, little duplication, SonarQube rates maintainability A with a sing
 
 </div>
 
-<div v-click>
+<div v-click class="[&_td]:py-2 [&_th]:py-2">
 
 | We expected … |
 |---|
 | `GriefPrevention` only starts the plugin |
 | `DataStore` is a pure storage layer |
-| `Claim`, `PlayerData` are independent of the plugin |
-| New packages (`com.griefprevention`) are separated from legacy code |
+| `Claim` holds the claim domain logic |
+| `PlayerData` only holds player-specific data |
 
 </div>
 
@@ -113,7 +113,7 @@ First line: the features from the docs talk about claims, players and permission
 Second line: fan-in checks that they are actually central, and adds two hubs every feature depends on: GriefPrevention (main class from plugin.yml) and DataStore (abstract storage, FlatFileDataStore implements it).
 Event handlers and SpamDetector have a fan-in of 2, because Bukkit calls them, not our code.
 Table: what we expected these classes to do, from their names and the package names. Do not reveal what we found.
-Rows map to: SRP GriefPrevention, SRP DataStore, DIP, ADP. OCP and DRY are additional findings we did not suspect upfront.
+Rows map to: SRP GriefPrevention, SRP DataStore, DIP Claim, DIP PlayerData. ADP, OCP and DRY are additional findings we did not suspect upfront.
 GriefPrevention's fan-in is partly caused by the static GriefPrevention.instance (DIP slide), if someone asks.
 Fan-in values from the CodeCharta baseline export; GriefPrevention uses 33 to match the report (the committed export says 35).
 Transition: "So we expected a clean design. Then we looked closer."
@@ -197,7 +197,7 @@ All three ways to create a claim end up in DataStore. The debugger stack frames 
 Side note: only /claim has its own command class, every other command lands in GriefPrevention#onCommand.
 Spam and PvP protection follow the same pattern: event handler → DataStore / PlayerData → config from GriefPrevention.
 This checks hypotheses 1–2 live: GriefPrevention does far more than starting the plugin (onCommand), and every claim path ends in DataStore.
-Hypotheses 3–4 (singleton access, package cycles) are not visible in a stack trace, the violation slides cover those.
+Hypotheses 3–4 (Claim, PlayerData reaching into the plugin singleton) are not visible in a stack trace, the violation slides cover those.
 Punchline: every feature runs through the same few classes we flagged before. Transition into the SRP slide.
 -->
 
@@ -609,7 +609,7 @@ if (!claim.inDataStore) {
 </div>
 
 <!--
-Confirms hypothesis 3. Report §3.4. (~70s)
+Confirms hypotheses 3–4. Report §3.4. (~70s)
 - DIP: high-level domain logic should depend on abstractions, not concrete low-level/plugin classes.
 - Expected PlayerData to be an independent domain class (claim blocks, PvP timeouts).
 - Instead: 10 direct accesses to the concrete static singleton GriefPrevention.instance across 4 of 13 methods (7 config fields, 2 dataStore, 1 getServer).
@@ -629,7 +629,7 @@ Confirms hypothesis 3. Report §3.4. (~70s)
 </div>
 
 <!--
-Confirms hypothesis 4. Report §3.5. (~45s)
+Not in the hypotheses, additional finding. Report §3.5. (~45s)
 - ADP: package dependency graph must have no cycles so packages can be understood, built and tested independently.
 - Expected the new com.griefprevention namespace to be cleanly separated from the legacy root package (me.ryanhamshire.GriefPrevention).
 - CodeCharta dependency lens + import check shows all 4 packages form one strongly connected component (edge weights = class-level dependencies).
@@ -661,7 +661,7 @@ Proposed ADP fix (~25s).
 - Q&A ("How hard is it to resolve?"):
   - Cycle 2 (events <-> impl/vis/core, weights 1, 2, 2): very easy — only 1 class in events (BoundaryVisualizationEvent), just remove static DEFAULT_PROVIDER and move 2 data/interface types.
   - Cycle 1 (vis -> legacy root, weight 7): moderate — 7 class deps (mostly GriefPrevention.instance & Claim); straightforward internally, main care needed for public addon API compatibility.
-- Transition to DRY: besides those four hypotheses, we also found an unexpected problem inside our #1 hotspot file.
+- Transition to DRY: besides the package cycles, we also found another unexpected problem inside our #1 hotspot file.
 -->
 
 ---
@@ -722,22 +722,27 @@ Not in the hypotheses, additional finding. Report §3.6. (~65s)
 
 # Conclusion
 
-<div class="text-[0.6em]">
+<div class="text-[0.6em] [&_td]:py-2 [&_th]:py-2 [&_td:last-child]:whitespace-nowrap">
 
 | We expected … | … but found | Violation |
 |---|---|---|
 | `GriefPrevention` only starts the plugin | Also config and most commands | SRP |
 | `DataStore` is a pure storage layer | Also messages, soft-mutes, banned words | SRP |
-| `Claim`, `PlayerData` are independent | Static singleton access to the plugin | DIP |
-| New packages are separated | Cycles with the old root package | ADP |
+| `Claim` holds the claim domain logic | Pulls messages, player data via plugin singleton | DIP |
+| `PlayerData` only holds player data | Also loads itself, reads config via plugin singleton | DIP |
+| *not suspected* | Package cycles between old and new code | ADP |
 | *not suspected* | Hard-coded trust levels, duplicated claim checks | OCP, DRY |
 
 </div>
 
+<div class="mt-8">
+
 **+ 8% test coverage → good candidate for refactoring and a growing test suite**
 
+</div>
+
 <!--
-Close the loop opened by "Speculate about Design": same left column, now with what we found. All four expectations were wrong, plus two findings we did not expect.
+Close the loop opened by "Speculate about Design": same left column, now with what we found. None of the expectations held, plus three findings we did not expect.
 This is where "good fit for reengineering" lands: the problems are real, concentrated in a few classes, and almost untested.
 Next step (assignment 2): grow the test suite, then refactor the hotspots.
 -->
